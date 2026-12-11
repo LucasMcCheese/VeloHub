@@ -1,11 +1,27 @@
 import React from 'react';
-import { CloakPresetId, HubPreferences, PlayerProgress, ThemeId } from '../types';
+import { Cloud, LogIn, LogOut, RefreshCw } from 'lucide-react';
+import type { User } from 'firebase/auth';
+import {
+  CardDensity,
+  CloakPresetId,
+  HubPreferences,
+  PlayerProgress,
+  StartupView,
+  ThemeId,
+} from '../types';
 import { ACCENT_SWATCHES, DARK_THEMES } from '../data/themes';
 import { CLOAK_PRESETS } from '../utils/cloak';
 
 interface SettingsViewProps {
   preferences: HubPreferences;
   progress: PlayerProgress;
+  user: User | null;
+  authLoading: boolean;
+  authError: string | null;
+  syncStatus: 'idle' | 'syncing' | 'synced' | 'error';
+  onSignIn: () => void;
+  onSignOut: () => void;
+  onSyncNow: () => void;
   onUpdatePreferences: (patch: Partial<HubPreferences>) => void;
   onTriggerPanic: () => void;
   onImportProgress: (data: PlayerProgress) => void;
@@ -20,9 +36,23 @@ const PANIC_KEY_OPTIONS = [
   { key: 'p', label: 'P Key' },
 ];
 
+const STARTUP_VIEW_OPTIONS: { id: StartupView; label: string }[] = [
+  { id: 'home', label: 'Home' },
+  { id: 'catalog', label: 'Games' },
+  { id: 'movies', label: 'Movies' },
+  { id: 'music', label: 'Music' },
+];
+
 export const SettingsView: React.FC<SettingsViewProps> = ({
   preferences,
   progress,
+  user,
+  authLoading,
+  authError,
+  syncStatus,
+  onSignIn,
+  onSignOut,
+  onSyncNow,
   onUpdatePreferences,
   onTriggerPanic,
   onImportProgress,
@@ -35,7 +65,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'vertex-backup.json';
+    a.download = 'velohub-backup.json';
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -63,16 +93,105 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           Workspace Settings
         </h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Customize your dark palette, accent color, browser tab disguise, and panic hotkey.
+          Manage your cloud account, dark dock appearance, startup defaults, playback behavior, and privacy cloaking.
         </p>
       </div>
+
+      {/* Account & Cloud Sync */}
+      <section className="space-y-4 border-t border-[var(--border-subtle)] pt-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
+          {user ? (
+            <>
+              <div className="flex items-center gap-3.5 min-w-0">
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName || 'Account avatar'}
+                    referrerPolicy="no-referrer"
+                    className="w-11 h-11 rounded-full border border-[var(--border-strong)] object-cover shrink-0"
+                  />
+                ) : (
+                  <div className="w-11 h-11 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] font-bold flex items-center justify-center shrink-0">
+                    {(user.displayName || user.email || 'U')[0]?.toUpperCase()}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
+                    {user.displayName || 'VeloHub Account'}
+                  </p>
+                  <p className="text-xs text-[var(--text-muted)] truncate">
+                    {user.email} ·{' '}
+                    {syncStatus === 'syncing'
+                      ? 'Syncing cloud profile...'
+                      : syncStatus === 'synced'
+                      ? 'Cloud sync active'
+                      : syncStatus === 'error'
+                      ? 'Cloud sync retry needed'
+                      : 'Signed in'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={onSyncNow}
+                  disabled={syncStatus === 'syncing'}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+                  Sync Now
+                </button>
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border border-rose-500/30 text-rose-400 hover:bg-rose-500/10"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  Sign Out
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] flex items-center justify-center text-[var(--accent)] shrink-0">
+                  <Cloud className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
+                    Cloud Sync & Profile
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[var(--text-secondary)] max-w-lg">
+                    Sign in with Google to save your favorite games, movies, music tracks, playtime, and theme preferences across devices.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={authLoading}
+                onClick={onSignIn}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90 disabled:opacity-50 whitespace-nowrap shrink-0 self-start sm:self-center"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                {authLoading ? 'Signing in...' : 'Sign In with Google'}
+              </button>
+            </>
+          )}
+        </div>
+
+        {authError && (
+          <p className="text-xs text-rose-400 px-1">{authError}</p>
+        )}
+      </section>
 
       {/* Theme Studio */}
       <section className="space-y-4 border-t border-[var(--border-subtle)] pt-6">
         <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
           Dark Base Theme
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           {(Object.keys(DARK_THEMES) as ThemeId[]).map((id) => {
             const theme = DARK_THEMES[id];
             const active = preferences.themeId === id;
@@ -93,7 +212,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     {theme.name}
                   </span>
                   <span
-                    className="w-5 h-5 rounded-full border border-white/20"
+                    className="w-4 h-4 rounded-full border border-white/20 shrink-0"
                     style={{ backgroundColor: theme.canvas }}
                   />
                 </div>
@@ -145,6 +264,144 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               className="w-6 h-6 bg-transparent border-0 cursor-pointer"
             />
           </label>
+        </div>
+      </section>
+
+      {/* Layout, Dock & Startup */}
+      <section className="space-y-5 border-t border-[var(--border-subtle)] pt-6">
+        <div>
+          <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
+            Layout, Dock & Startup
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+            Tailor grid spacing, the quick-launch icon dock, top bar clock, and opening page.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">Card Density</p>
+              <p className="text-xs text-[var(--text-muted)]">Choose 4-column comfortable or 5-column compact grids</p>
+            </div>
+            <div className="inline-flex p-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shrink-0">
+              {(['comfortable', 'compact'] as CardDensity[]).map((density) => (
+                <button
+                  key={density}
+                  type="button"
+                  onClick={() => onUpdatePreferences({ cardDensity: density })}
+                  className={`px-3 py-1.5 rounded-md text-xs font-medium capitalize transition-colors ${
+                    preferences.cardDensity === density
+                      ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-semibold'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {density}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">Quick-Jump Dock</p>
+              <p className="text-xs text-[var(--text-muted)]">Show the "Go to" icon dock below the command bar</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={preferences.showQuickDock}
+              onClick={() => onUpdatePreferences({ showQuickDock: !preferences.showQuickDock })}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                preferences.showQuickDock
+                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+              }`}
+            >
+              {preferences.showQuickDock ? 'Visible' : 'Collapsed'}
+            </button>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">Command Bar Clock</p>
+              <p className="text-xs text-[var(--text-muted)]">Switch top bar time between 12-hour and 24-hour format</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={preferences.clock24Hour}
+              onClick={() => onUpdatePreferences({ clock24Hour: !preferences.clock24Hour })}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                preferences.clock24Hour
+                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+              }`}
+            >
+              {preferences.clock24Hour ? '24-Hour' : '12-Hour'}
+            </button>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">Default Startup View</p>
+              <p className="text-xs text-[var(--text-muted)]">Select which section opens first when launching VeloHub</p>
+            </div>
+            <select
+              value={preferences.defaultView}
+              onChange={(e) => onUpdatePreferences({ defaultView: e.target.value as StartupView })}
+              aria-label="Default startup view"
+              className="px-3 py-1.5 rounded-lg text-xs bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
+            >
+              {STARTUP_VIEW_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">Reduce Motion</p>
+              <p className="text-xs text-[var(--text-muted)]">Minimize card hover lift and interface animations</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={preferences.reduceMotion}
+              onClick={() => onUpdatePreferences({ reduceMotion: !preferences.reduceMotion })}
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                preferences.reduceMotion
+                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+              }`}
+            >
+              {preferences.reduceMotion ? 'On' : 'Off'}
+            </button>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">Auto-Switch Mirrors</p>
+              <p className="text-xs text-[var(--text-muted)]">Automatically jump to backup CDN hosts when blocked</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={preferences.autoSwitchMirrors}
+              onClick={() =>
+                onUpdatePreferences({ autoSwitchMirrors: !preferences.autoSwitchMirrors })
+              }
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                preferences.autoSwitchMirrors
+                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+              }`}
+            >
+              {preferences.autoSwitchMirrors ? 'Enabled' : 'Manual'}
+            </button>
+          </div>
         </div>
       </section>
 

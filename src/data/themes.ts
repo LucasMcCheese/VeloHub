@@ -16,6 +16,20 @@ export interface DarkThemeDefinition {
 }
 
 export const DARK_THEMES: Record<ThemeId, DarkThemeDefinition> = {
+  velodock: {
+    id: 'velodock',
+    name: 'Velo Dock',
+    description: 'Deep obsidian-indigo launcher glass with crisp periwinkle highlights',
+    canvas: '#070A14',
+    surface: '#0D1224',
+    surfaceHover: '#131A33',
+    elevated: '#121932',
+    borderSubtle: 'rgba(148, 163, 224, 0.13)',
+    borderStrong: 'rgba(148, 163, 224, 0.25)',
+    textPrimary: '#F3F6FF',
+    textSecondary: '#9AA7C7',
+    textMuted: '#6A7799',
+  },
   midnight: {
     id: 'midnight',
     name: 'Midnight',
@@ -81,6 +95,7 @@ export interface AccentSwatch {
 }
 
 export const ACCENT_SWATCHES: AccentSwatch[] = [
+  { id: 'indigo', name: 'Indigo', hex: '#818CF8' },
   { id: 'amber', name: 'Amber', hex: '#F59E0B' },
   { id: 'emerald', name: 'Emerald', hex: '#10B981' },
   { id: 'cobalt', name: 'Cobalt', hex: '#3B82F6' },
@@ -101,7 +116,7 @@ function getRelativeLuminance(hex: string): number {
 
 export function hexToRgba(hex: string, alpha: number): string {
   const clean = hex.replace('#', '');
-  if (clean.length !== 6) return `rgba(245, 158, 11, ${alpha})`;
+  if (clean.length !== 6) return `rgba(129, 140, 248, ${alpha})`;
   const r = parseInt(clean.slice(0, 2), 16);
   const g = parseInt(clean.slice(2, 4), 16);
   const b = parseInt(clean.slice(4, 6), 16);
@@ -110,9 +125,9 @@ export function hexToRgba(hex: string, alpha: number): string {
 
 export function applyThemeToDocument(themeId: ThemeId, accentHex: string): void {
   if (typeof document === 'undefined') return;
-  const theme = DARK_THEMES[themeId] ?? DARK_THEMES.midnight;
-  const validHex = /^#[0-9a-fA-F]{6}$/.test(accentHex) ? accentHex : '#F59E0B';
-  const contrastText = getRelativeLuminance(validHex) > 0.42 ? '#0B0E14' : '#FFFFFF';
+  const theme = DARK_THEMES[themeId] ?? DARK_THEMES.velodock;
+  const validHex = /^#[0-9a-fA-F]{6}$/.test(accentHex) ? accentHex : '#818CF8';
+  const contrastText = getRelativeLuminance(validHex) > 0.42 ? '#070A14' : '#FFFFFF';
   const root = document.documentElement;
 
   root.style.setProperty('--bg-canvas', theme.canvas);
@@ -126,5 +141,5 @@ export function applyThemeToDocument(themeId: ThemeId, accentHex: string): void 
   root.style.setProperty('--text-muted', theme.textMuted);
   root.style.setProperty('--accent', validHex);
   root.style.setProperty('--accent-contrast', contrastText);
-  root.style.setProperty('--accent-soft', hexToRgba(validHex, 0.14));
+  root.style.setProperty('--accent-soft', hexToRgba(validHex, 0.16));
 }

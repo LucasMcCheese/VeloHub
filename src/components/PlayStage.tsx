@@ -9,6 +9,7 @@ interface PlayStageProps {
   isFavorite: boolean;
   totalGamePlaytime: number;
   externalPaused: boolean;
+  autoSwitchMirrors: boolean;
   onExit: () => void;
   onToggleFavorite: (gameId: string) => void;
   onTickSecond: (gameId: string) => void;
@@ -19,6 +20,7 @@ export const PlayStage: React.FC<PlayStageProps> = ({
   isFavorite,
   totalGamePlaytime,
   externalPaused,
+  autoSwitchMirrors,
   onExit,
   onToggleFavorite,
   onTickSecond,
@@ -27,7 +29,8 @@ export const PlayStage: React.FC<PlayStageProps> = ({
   const [reloadNonce, setReloadNonce] = useState(0);
   const [sessionSec, setSessionSec] = useState(0);
   const [manualPaused, setManualPaused] = useState(false);
-  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const playerViewportRef = useRef<HTMLDivElement | null>(null);
 
   const effectivePaused = manualPaused || externalPaused;
 
@@ -43,6 +46,14 @@ export const PlayStage: React.FC<PlayStageProps> = ({
   }, [game.id]);
 
   useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(document.fullscreenElement === playerViewportRef.current);
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  useEffect(() => {
     if (effectivePaused) return;
     const id = setInterval(() => {
       setSessionSec((s) => s + 1);
@@ -52,11 +63,11 @@ export const PlayStage: React.FC<PlayStageProps> = ({
   }, [effectivePaused, game.id, onTickSecond]);
 
   const handleFullscreen = () => {
-    if (!stageRef.current) return;
+    if (!playerViewportRef.current) return;
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     } else {
-      stageRef.current.requestFullscreen?.().catch(() => {});
+      playerViewportRef.current.requestFullscreen?.().catch(() => {});
     }
   };
 
@@ -64,7 +75,6 @@ export const PlayStage: React.FC<PlayStageProps> = ({
 
   return (
     <div
-      ref={stageRef}
       data-testid="play-stage"
       className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden flex flex-col"
     >
@@ -144,7 +154,8 @@ export const PlayStage: React.FC<PlayStageProps> = ({
             <button
               type="button"
               onClick={handleFullscreen}
-              aria-label="Toggle fullscreen"
+              aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter full fullscreen'}
+              title="Full Fullscreen"
               className="p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
             >
               <Maximize2 className="w-4 h-4" />
@@ -153,21 +164,34 @@ export const PlayStage: React.FC<PlayStageProps> = ({
         </div>
       </div>
 
-      {/* Main Online Game Frame */}
-      <OnlineGamePlayer
-        game={game}
-        mirrorIndex={mirrorIndex}
-        reloadNonce={reloadNonce}
-        paused={effectivePaused}
-        onSwitchMirror={(nextIdx) => setMirrorIndex(nextIdx)}
-        onRetry={() => setReloadNonce((n) => n + 1)}
-      />
+      {/* Main Online Game Frame (Fullscreen target: edge-to-edge without HUD or footer) */}
+      <div
+        ref={playerViewportRef}
+        data-testid="game-fullscreen-viewport"
+        className={
+          isFullscreen
+            ? 'w-screen h-screen bg-black flex flex-col overflow-hidden'
+            : 'w-full flex-1 flex flex-col bg-[#05070b]'
+        }
+      >
+        <OnlineGamePlayer
+          game={game}
+          mirrorIndex={mirrorIndex}
+          reloadNonce={reloadNonce}
+          paused={effectivePaused}
+          autoSwitchMirrors={autoSwitchMirrors}
+          onSwitchMirror={(nextIdx) => setMirrorIndex(nextIdx)}
+          onRetry={() => setReloadNonce((n) => n + 1)}
+        />
+      </div>
 
       {/* Footer Info */}
       <div className="px-6 py-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
         <span>Source: {activeMirror?.label ?? 'Mirror'} ({game.mirrors.length} available)</span>
         <span className="font-mono-num text-[var(--text-muted)]">
-          If a game feels blank or blocked on your network, switch mirrors above
+          {autoSwitchMirrors
+            ? 'Blocked on your network? Mirrors auto-switch or choose another node above'
+            : 'Auto-switch disabled · Choose another mirror node above if blocked'}
         </span>
       </div>
     </div>

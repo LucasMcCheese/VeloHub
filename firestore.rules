@@ -1,0 +1,118 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 128));
+    }
+
+    function isValidPreferences(prefs) {
+      return prefs is map
+        && prefs.keys().hasAll([
+          'themeId', 'accentHex', 'cloakPreset', 'customCloakTitle',
+          'panicKey', 'soundEnabled', 'autoLevelAudio'
+        ])
+        && prefs.keys().hasOnly([
+          'themeId', 'accentHex', 'cloakPreset', 'customCloakTitle',
+          'panicKey', 'soundEnabled', 'autoLevelAudio',
+          'cardDensity', 'showQuickDock', 'clock24Hour',
+          'reduceMotion', 'autoSwitchMirrors', 'defaultView'
+        ])
+        && prefs.themeId in ['velodock', 'midnight', 'obsidian', 'slate', 'mocha']
+        && prefs.accentHex is string && prefs.accentHex.size() <= 16 && prefs.accentHex.matches('^#[0-9a-fA-F]{6}$')
+        && prefs.cloakPreset in ['none', 'classroom', 'drive', 'desmos', 'canvas', 'wikipedia', 'custom']
+        && prefs.customCloakTitle is string && prefs.customCloakTitle.size() <= 120
+        && prefs.panicKey is string && prefs.panicKey.size() >= 1 && prefs.panicKey.size() <= 24
+        && prefs.soundEnabled is bool
+        && prefs.autoLevelAudio is bool
+        && (!('cardDensity' in prefs) || prefs.cardDensity in ['comfortable', 'compact'])
+        && (!('showQuickDock' in prefs) || prefs.showQuickDock is bool)
+        && (!('clock24Hour' in prefs) || prefs.clock24Hour is bool)
+        && (!('reduceMotion' in prefs) || prefs.reduceMotion is bool)
+        && (!('autoSwitchMirrors' in prefs) || prefs.autoSwitchMirrors is bool)
+        && (!('defaultView' in prefs) || prefs.defaultView in ['home', 'catalog', 'movies', 'music']);
+    }
+
+    function isValidProgress(prog) {
+      return prog is map
+        && prog.keys().hasAll(['favorites', 'recentIds', 'playtimeByGame', 'highScores', 'playCounts'])
+        && prog.keys().hasOnly([
+          'favorites', 'recentIds', 'playtimeByGame', 'highScores',
+          'playCounts', 'favoriteTracks', 'favoriteMovies', 'recentMovieIds'
+        ])
+        && isBoundedStringList(prog.favorites, 250)
+        && isBoundedStringList(prog.recentIds, 60)
+        && prog.playtimeByGame is map && prog.playtimeByGame.size() <= 500
+        && prog.highScores is map && prog.highScores.size() <= 500
+        && prog.playCounts is map && prog.playCounts.size() <= 500
+        && (!('favoriteTracks' in prog) || isBoundedStringList(prog.favoriteTracks, 250))
+        && (!('favoriteMovies' in prog) || isBoundedStringList(prog.favoriteMovies, 250))
+        && (!('recentMovieIds' in prog) || isBoundedStringList(prog.recentMovieIds, 60));
+    }
+
+    function isValidUserProfile(data) {
+      return data is map
+        && data.keys().hasAll(['uid', 'preferences', 'progress', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'preferences', 'progress', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 254))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 512))
+        && isValidPreferences(data.preferences)
+        && isValidProgress(data.progress)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'photoURL', 'preferences', 'progress', 'updatedAt'
+        ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+  }
+}

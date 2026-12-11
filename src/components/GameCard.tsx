@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { Gamepad2, Heart, Play } from 'lucide-react';
-import { GameItem } from '../types';
+import { CardDensity, GameItem } from '../types';
 import { formatPlaytime } from '../utils/storage';
 
 interface GameCardProps {
   game: GameItem;
   isFavorite: boolean;
   playtimeSeconds: number;
+  cardDensity?: CardDensity;
   onPlay: (game: GameItem) => void;
   onToggleFavorite: (gameId: string) => void;
 }
@@ -27,6 +28,7 @@ export const GameCard: React.FC<GameCardProps> = ({
   game,
   isFavorite,
   playtimeSeconds,
+  cardDensity = 'comfortable',
   onPlay,
   onToggleFavorite,
 }) => {
@@ -41,15 +43,21 @@ export const GameCard: React.FC<GameCardProps> = ({
   }
 
   const showCover = Boolean(game.coverUrl) && !imgFailed;
-  const fallbackColor = GENRE_ACCENTS[game.genre] ?? '#F59E0B';
+  const fallbackColor = GENRE_ACCENTS[game.genre] ?? '#818CF8';
   const initials = game.title
     .split(/\s+/)
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
 
+  const isCompact = cardDensity === 'compact';
+
   return (
-    <article className="group flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 transition-colors duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)]">
+    <article
+      className={`group flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-all duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)] hover:-translate-y-0.5 ${
+        isCompact ? 'p-2.5' : 'p-3.5'
+      }`}
+    >
       <div>
         <button
           type="button"
@@ -57,7 +65,7 @@ export const GameCard: React.FC<GameCardProps> = ({
           className="w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-lg"
           aria-label={`Play ${game.title}`}
         >
-          <div className="relative w-full aspect-[16/10] rounded-lg overflow-hidden bg-[#090D14] border border-white/5">
+          <div className="relative w-full aspect-[16/10] rounded-lg overflow-hidden bg-[#070A14] border border-white/5">
             {showCover ? (
               <img
                 src={game.coverUrl}
@@ -71,19 +79,23 @@ export const GameCard: React.FC<GameCardProps> = ({
               <div
                 className="w-full h-full flex flex-col items-center justify-center gap-1.5"
                 style={{
-                  background: `radial-gradient(circle at 25% 20%, ${fallbackColor}22, transparent 60%), #0B0F17`,
+                  background: `radial-gradient(circle at 25% 20%, ${fallbackColor}22, transparent 60%), #0B1020`,
                 }}
               >
                 <Gamepad2 className="w-5 h-5" style={{ color: fallbackColor }} />
                 <span className="font-display text-lg font-bold tracking-wider text-white/80">
-                  {initials || 'VX'}
+                  {initials || 'VH'}
                 </span>
               </div>
             )}
           </div>
 
-          <div className="mt-3 flex items-start justify-between gap-2">
-            <h3 className="text-[15px] font-semibold text-[var(--text-primary)] leading-snug line-clamp-1 group-hover:text-[var(--accent)] transition-colors">
+          <div className={`${isCompact ? 'mt-2' : 'mt-3'} flex items-start justify-between gap-2`}>
+            <h3
+              className={`${
+                isCompact ? 'text-sm' : 'text-[15px]'
+              } font-semibold text-[var(--text-primary)] leading-snug line-clamp-1 group-hover:text-[var(--accent)] transition-colors`}
+            >
               {game.title}
             </h3>
           </div>
@@ -94,7 +106,11 @@ export const GameCard: React.FC<GameCardProps> = ({
         </p>
       </div>
 
-      <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
+      <div
+        className={`${
+          isCompact ? 'mt-2 pt-2' : 'mt-3 pt-2.5'
+        } border-t border-[var(--border-subtle)] flex items-center justify-between gap-2`}
+      >
         <button
           type="button"
           onClick={() => onPlay(game)}

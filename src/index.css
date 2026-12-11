@@ -2,18 +2,18 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #0B0E14;
-  --bg-surface: #121722;
-  --bg-surface-hover: #181F2E;
-  --bg-elevated: #171E2B;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --text-primary: #F4F6FA;
-  --text-secondary: #9CA6B8;
-  --text-muted: #6C7689;
-  --accent: #F59E0B;
-  --accent-contrast: #0B0E14;
-  --accent-soft: rgba(245, 158, 11, 0.14);
+  --bg-canvas: #070A14;
+  --bg-surface: #0D1224;
+  --bg-surface-hover: #131A33;
+  --bg-elevated: #121932;
+  --border-subtle: rgba(148, 163, 224, 0.13);
+  --border-strong: rgba(148, 163, 224, 0.25);
+  --text-primary: #F3F6FF;
+  --text-secondary: #9AA7C7;
+  --text-muted: #6A7799;
+  --accent: #818CF8;
+  --accent-contrast: #070A14;
+  --accent-soft: rgba(129, 140, 248, 0.16);
 }
 
 @layer base {
@@ -42,6 +42,14 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+html[data-reduce-motion="true"] *,
+html[data-reduce-motion="true"] *::before,
+html[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

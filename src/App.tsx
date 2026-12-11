@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { GameItem, Genre, HubPreferences, HubView, MusicTrack, PlayerProgress } from './types';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { User } from 'firebase/auth';
+import { GameItem, Genre, HubPreferences, HubView, MovieItem, MusicTrack, PlayerProgress } from './types';
 import { GAME_CATALOG } from './data/catalog';
+import { MOVIE_CATALOG } from './data/movieCatalog';
 import { MUSIC_CATALOG, pickNextTrack } from './data/musicCatalog';
 import { applyThemeToDocument } from './data/themes';
 import { applyTabCloak } from './utils/cloak';
@@ -9,15 +11,27 @@ import {
   loadPreferences,
   loadProgress,
   recordGameLaunch,
+  recordMovieWatch,
   recordPlaytimeSeconds,
   savePreferences,
   saveProgress,
   toggleFavoriteId,
+  toggleFavoriteMovieId,
   toggleFavoriteTrackId,
 } from './utils/storage';
+import {
+  loadCloudUserState,
+  saveCloudUserState,
+  signInWithGoogle,
+  signOutAccount,
+  subscribeToAuth,
+  testConnection,
+} from './utils/firebase';
 import { TopBar } from './components/TopBar';
 import { HomeView } from './components/HomeView';
 import { CatalogView } from './components/CatalogView';
+import { MoviesView } from './components/MoviesView';
+import { MovieStage } from './components/MovieStage';
 import { MusicView } from './components/MusicView';
 import { MusicPlayerBar } from './components/MusicPlayerBar';
 import { LibraryView } from './components/LibraryView';
@@ -40,10 +54,60 @@ function loadSavedCustomTracks(): MusicTrack[] {
   }
 }
 
+function mergeUniqueLists(primary: string[], secondary: string[], limit: number): string[] {
+  const seen = new Set<string>();
+  const merged: string[] = [];
+  for (const id of [...primary, ...secondary]) {
+    if (typeof id === 'string' && id && !seen.has(id)) {
+      seen.add(id);
+      merged.push(id);
+      if (merged.length >= limit) break;
+    }
+  }
+  return merged;
+}
+
+function mergeMaxRecords(
+  a: Record<string, number>,
+  b: Record<string, number>,
+  limit: number
+): Record<string, number> {
+  const out: Record<string, number> = { ...a };
+  for (const [k, v] of Object.entries(b)) {
+    if (typeof v === 'number' && Number.isFinite(v) && v >= 0) {
+      out[k] = Math.max(out[k] ?? 0, v);
+    }
+  }
+  const topEntries = Object.entries(out)
+    .sort((x, y) => y[1] - x[1])
+    .slice(0, limit);
+  return Object.fromEntries(topEntries);
+}
+
+function mergeCloudAndLocalProgress(cloud: PlayerProgress, local: PlayerProgress): PlayerProgress {
+  return {
+    favorites: mergeUniqueLists(cloud.favorites, local.favorites, 250),
+    recentIds: mergeUniqueLists(local.recentIds, cloud.recentIds, 60),
+    playtimeByGame: mergeMaxRecords(cloud.playtimeByGame, local.playtimeByGame, 450),
+    highScores: mergeMaxRecords(cloud.highScores, local.highScores, 450),
+    playCounts: mergeMaxRecords(cloud.playCounts, local.playCounts, 450),
+    favoriteTracks: mergeUniqueLists(cloud.favoriteTracks ?? [], local.favoriteTracks ?? [], 250),
+    favoriteMovies: mergeUniqueLists(cloud.favoriteMovies ?? [], local.favoriteMovies ?? [], 250),
+    recentMovieIds: mergeUniqueLists(local.recentMovieIds ?? [], cloud.recentMovieIds ?? [], 60),
+  };
+}
+
 export default function App() {
   const [preferences, setPreferences] = useState<HubPreferences>(() => loadPreferences());
   const [progress, setProgress] = useState<PlayerProgress>(() => loadProgress());
-  const [activeView, setActiveView] = useState<HubView>('home');
+
+  const initialView: HubView = preferences.defaultView || 'home';
+  const [history, setHistory] = useState<HubView[]>([initialView]);
+  const [historyIdx, setHistoryIdx] = useState(0);
+  const activeView = history[historyIdx] ?? 'home';
+
+  const [dockOpen, setDockOpen] = useState<boolean>(() => preferences.showQuickDock);
+  const [refreshNonce, setRefreshNonce] = useState(0);
   const [catalogGenre, setCatalogGenre] = useState<Genre | 'All'>('All');
   const [activeGame, setActiveGame] = useState<GameItem | null>(() => {
     if (typeof window !== 'undefined' && window.location.search.includes('autostart=1')) {
@@ -51,7 +115,20 @@ export default function App() {
     }
     return null;
   });
+  const [activeMovie, setActiveMovie] = useState<MovieItem | null>(null);
   const [isPanicked, setIsPanicked] = useState(false);
+
+  // Firebase Auth & Cloud Sync State
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [importantSyncTick, setImportantSyncTick] = useState(0);
+  const [playtimeDirty, setPlaytimeDirty] = useState(false);
+  const cloudHydratedRef = useRef(false);
+  const latestStateRef = useRef({ user, preferences, progress });
+
+  latestStateRef.current = { user, preferences, progress };
 
   // Persistent Music State across views & games
   const [customTracks, setCustomTracks] = useState<MusicTrack[]>(() => loadSavedCustomTracks());
@@ -62,6 +139,82 @@ export default function App() {
   const [repeatOne, setRepeatOne] = useState(false);
   const [musicVolume, setMusicVolume] = useState(0.55);
 
+  const flushCloudSync = useCallback(async () => {
+    const { user: curUser, preferences: curPrefs, progress: curProg } = latestStateRef.current;
+    if (!curUser || !cloudHydratedRef.current) return;
+    setSyncStatus('syncing');
+    try {
+      await saveCloudUserState(curUser, curPrefs, curProg);
+      setPlaytimeDirty(false);
+      setSyncStatus('synced');
+    } catch {
+      setSyncStatus('error');
+    }
+  }, []);
+
+  // Initialize Firebase connection probe and subscribe to auth state
+  useEffect(() => {
+    void testConnection();
+    const unsubscribe = subscribeToAuth((nextUser) => {
+      setUser(nextUser);
+      if (!nextUser) {
+        cloudHydratedRef.current = false;
+        setSyncStatus('idle');
+        return;
+      }
+
+      setSyncStatus('syncing');
+      loadCloudUserState(nextUser)
+        .then(async (cloud) => {
+          const { preferences: localPrefs, progress: localProg } = latestStateRef.current;
+          if (!cloud.existed) {
+            await saveCloudUserState(nextUser, localPrefs, localProg);
+            cloudHydratedRef.current = true;
+            setSyncStatus('synced');
+          } else {
+            const mergedProgress = mergeCloudAndLocalProgress(cloud.progress, localProg);
+            setPreferences(cloud.preferences);
+            setProgress(mergedProgress);
+            cloudHydratedRef.current = true;
+            setSyncStatus('synced');
+          }
+        })
+        .catch(() => {
+          cloudHydratedRef.current = true;
+          setSyncStatus('error');
+        });
+    });
+    return unsubscribe;
+  }, []);
+
+  // Debounce important changes (preferences, favorites, game/movie launches)
+  useEffect(() => {
+    if (!user || !cloudHydratedRef.current || importantSyncTick === 0) return;
+    const timer = setTimeout(() => {
+      void flushCloudSync();
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [user, importantSyncTick, flushCloudSync]);
+
+  // Throttle playtime tick writes (at most once per 20s) + flush on page hide
+  useEffect(() => {
+    if (!user || !cloudHydratedRef.current || !playtimeDirty) return;
+    const timer = setTimeout(() => {
+      void flushCloudSync();
+    }, 20000);
+    return () => clearTimeout(timer);
+  }, [user, playtimeDirty, flushCloudSync]);
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden' && playtimeDirty) {
+        void flushCloudSync();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [playtimeDirty, flushCloudSync]);
+
   useEffect(() => {
     try {
       const persistable = customTracks.filter((t) => !t.url.startsWith('blob:'));
@@ -71,11 +224,16 @@ export default function App() {
     }
   }, [customTracks]);
 
-  // Sync theme and tab cloak whenever preferences or panic mode change
+  // Sync theme, reduced motion, and dock default whenever preferences change
   useEffect(() => {
     applyThemeToDocument(preferences.themeId, preferences.accentHex);
+    document.documentElement.dataset.reduceMotion = preferences.reduceMotion ? 'true' : 'false';
     savePreferences(preferences);
   }, [preferences]);
+
+  useEffect(() => {
+    setDockOpen(preferences.showQuickDock);
+  }, [preferences.showQuickDock]);
 
   useEffect(() => {
     applyTabCloak(preferences.cloakPreset, preferences.customCloakTitle, isPanicked);
@@ -104,36 +262,92 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [preferences.panicKey]);
 
-  const handleNavigate = (view: HubView) => {
-    setActiveGame(null);
-    setActiveView(view);
-  };
+  const navigateToView = useCallback(
+    (view: HubView) => {
+      setActiveGame(null);
+      setActiveMovie(null);
+      setHistory((prev) => {
+        const current = prev[historyIdx];
+        if (current === view) return prev;
+        const truncated = prev.slice(0, historyIdx + 1);
+        truncated.push(view);
+        setHistoryIdx(truncated.length - 1);
+        return truncated;
+      });
+    },
+    [historyIdx]
+  );
 
-  const handleBrowseCatalog = (genre: Genre | 'All' = 'All') => {
-    setCatalogGenre(genre);
-    setActiveGame(null);
-    setActiveView('catalog');
-  };
+  const handleBack = useCallback(() => {
+    if (activeGame || activeMovie) {
+      setActiveGame(null);
+      setActiveMovie(null);
+      if (playtimeDirty) void flushCloudSync();
+      return;
+    }
+    if (historyIdx > 0) {
+      setHistoryIdx((idx) => Math.max(0, idx - 1));
+    }
+  }, [activeGame, activeMovie, historyIdx, playtimeDirty, flushCloudSync]);
+
+  const handleForward = useCallback(() => {
+    if (historyIdx < history.length - 1) {
+      setActiveGame(null);
+      setActiveMovie(null);
+      setHistoryIdx((idx) => Math.min(history.length - 1, idx + 1));
+    }
+  }, [historyIdx, history.length]);
+
+  const handleRefresh = useCallback(() => {
+    setRefreshNonce((n) => n + 1);
+  }, []);
+
+  const handleBrowseCatalog = useCallback(
+    (genre: Genre | 'All' = 'All') => {
+      setCatalogGenre(genre);
+      navigateToView('catalog');
+    },
+    [navigateToView]
+  );
 
   const handlePlayGame = useCallback((game: GameItem) => {
+    setActiveMovie(null);
     setActiveGame(game);
     setProgress((prev) => recordGameLaunch(prev, game.id));
+    setImportantSyncTick((t) => t + 1);
+  }, []);
+
+  const handleWatchMovie = useCallback((movie: MovieItem) => {
+    setActiveGame(null);
+    setActiveMovie(movie);
+    setIsMusicPlaying(false);
+    setProgress((prev) => recordMovieWatch(prev, movie.id));
+    setImportantSyncTick((t) => t + 1);
   }, []);
 
   const handleToggleFavorite = useCallback((gameId: string) => {
     setProgress((prev) => toggleFavoriteId(prev, gameId));
+    setImportantSyncTick((t) => t + 1);
+  }, []);
+
+  const handleToggleFavoriteMovie = useCallback((movieId: string) => {
+    setProgress((prev) => toggleFavoriteMovieId(prev, movieId));
+    setImportantSyncTick((t) => t + 1);
   }, []);
 
   const handleToggleFavoriteTrack = useCallback((trackId: string) => {
     setProgress((prev) => toggleFavoriteTrackId(prev, trackId));
+    setImportantSyncTick((t) => t + 1);
   }, []);
 
   const handleTickSecond = useCallback((gameId: string) => {
     setProgress((prev) => recordPlaytimeSeconds(prev, gameId, 1));
+    setPlaytimeDirty(true);
   }, []);
 
   const handleUpdatePreferences = useCallback((patch: Partial<HubPreferences>) => {
     setPreferences((prev) => ({ ...prev, ...patch }));
+    setImportantSyncTick((t) => t + 1);
   }, []);
 
   const handlePlayTrack = useCallback((track: MusicTrack) => {
@@ -162,6 +376,29 @@ export default function App() {
     setCustomTracks((prev) => [track, ...prev]);
   }, []);
 
+  const handleSignIn = useCallback(async () => {
+    setAuthLoading(true);
+    setAuthError(null);
+    try {
+      await signInWithGoogle();
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unable to sign in with Google.';
+      if (!message.includes('popup-closed-by-user')) {
+        setAuthError(message);
+      }
+    } finally {
+      setAuthLoading(false);
+    }
+  }, []);
+
+  const handleSignOut = useCallback(async () => {
+    setAuthError(null);
+    if (playtimeDirty) {
+      await flushCloudSync();
+    }
+    await signOutAccount();
+  }, [playtimeDirty, flushCloudSync]);
+
   if (isPanicked) {
     return (
       <PanicDecoy
@@ -175,39 +412,84 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       <TopBar
         activeView={activeView}
-        onNavigate={handleNavigate}
+        canGoBack={Boolean(activeGame || activeMovie) || historyIdx > 0}
+        canGoForward={!activeGame && !activeMovie && historyIdx < history.length - 1}
+        clock24Hour={preferences.clock24Hour}
+        dockOpen={dockOpen}
+        user={user}
+        authLoading={authLoading}
+        games={GAME_CATALOG}
+        movies={MOVIE_CATALOG}
+        tracks={allTracks}
+        onBack={handleBack}
+        onForward={handleForward}
+        onRefresh={handleRefresh}
+        onToggleDock={() => setDockOpen((o) => !o)}
+        onNavigate={navigateToView}
+        onQuickPlayGame={handlePlayGame}
+        onQuickWatchMovie={handleWatchMovie}
+        onQuickPlayTrack={handlePlayTrack}
+        onSignIn={handleSignIn}
+        onSignOut={handleSignOut}
         onTriggerPanic={() => {
           setIsMusicPlaying(false);
           setIsPanicked(true);
         }}
       />
 
-      <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 py-8">
+      <main key={refreshNonce} className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 py-8">
         {activeGame ? (
           <PlayStage
             game={activeGame}
             isFavorite={progress.favorites.includes(activeGame.id)}
             totalGamePlaytime={progress.playtimeByGame[activeGame.id] ?? 0}
             externalPaused={isPanicked}
-            onExit={() => setActiveGame(null)}
+            autoSwitchMirrors={preferences.autoSwitchMirrors}
+            onExit={() => {
+              setActiveGame(null);
+              if (playtimeDirty) void flushCloudSync();
+            }}
             onToggleFavorite={handleToggleFavorite}
             onTickSecond={handleTickSecond}
+          />
+        ) : activeMovie ? (
+          <MovieStage
+            movie={activeMovie}
+            isFavorite={(progress.favoriteMovies ?? []).includes(activeMovie.id)}
+            externalPaused={isPanicked}
+            onExit={() => setActiveMovie(null)}
+            onToggleFavorite={handleToggleFavoriteMovie}
           />
         ) : activeView === 'home' ? (
           <HomeView
             catalog={GAME_CATALOG}
+            movies={MOVIE_CATALOG}
+            musicCount={allTracks.length}
             progress={progress}
+            cardDensity={preferences.cardDensity}
             onPlay={handlePlayGame}
             onToggleFavorite={handleToggleFavorite}
+            onWatchMovie={handleWatchMovie}
+            onToggleFavoriteMovie={handleToggleFavoriteMovie}
             onBrowseCatalog={handleBrowseCatalog}
+            onBrowseMovies={() => navigateToView('movies')}
           />
         ) : activeView === 'catalog' ? (
           <CatalogView
             catalog={GAME_CATALOG}
             progress={progress}
             initialGenre={catalogGenre}
+            cardDensity={preferences.cardDensity}
             onPlay={handlePlayGame}
             onToggleFavorite={handleToggleFavorite}
+          />
+        ) : activeView === 'movies' ? (
+          <MoviesView
+            movies={MOVIE_CATALOG}
+            progress={progress}
+            cardDensity={preferences.cardDensity}
+            onWatchMovie={handleWatchMovie}
+            onToggleFavoriteMovie={handleToggleFavoriteMovie}
           />
         ) : activeView === 'music' ? (
           <MusicView
@@ -225,29 +507,46 @@ export default function App() {
             musicTracks={allTracks}
             currentTrackId={currentTrack?.id ?? null}
             isMusicPlaying={isMusicPlaying}
+            cardDensity={preferences.cardDensity}
             onPlay={handlePlayGame}
             onToggleFavorite={handleToggleFavorite}
+            onWatchMovie={handleWatchMovie}
+            onToggleFavoriteMovie={handleToggleFavoriteMovie}
             onPlayTrack={handlePlayTrack}
             onBrowseCatalog={() => handleBrowseCatalog('All')}
-            onBrowseMusic={() => handleNavigate('music')}
+            onBrowseMovies={() => navigateToView('movies')}
+            onBrowseMusic={() => navigateToView('music')}
           />
         ) : (
           <SettingsView
             preferences={preferences}
             progress={progress}
+            user={user}
+            authLoading={authLoading}
+            authError={authError}
+            syncStatus={syncStatus}
+            onSignIn={handleSignIn}
+            onSignOut={handleSignOut}
+            onSyncNow={() => void flushCloudSync()}
             onUpdatePreferences={handleUpdatePreferences}
             onTriggerPanic={() => {
               setIsMusicPlaying(false);
               setIsPanicked(true);
             }}
-            onImportProgress={(imported) => setProgress(imported)}
-            onResetProgress={() => setProgress({ ...DEFAULT_PROGRESS })}
+            onImportProgress={(imported) => {
+              setProgress(imported);
+              setImportantSyncTick((t) => t + 1);
+            }}
+            onResetProgress={() => {
+              setProgress({ ...DEFAULT_PROGRESS });
+              setImportantSyncTick((t) => t + 1);
+            }}
           />
         )}
       </main>
 
       <footer className="border-t border-[var(--border-subtle)] py-6 px-6 text-center text-xs text-[var(--text-muted)]">
-        VeloHub · Static GitHub Pages Edition · {GAME_CATALOG.length.toLocaleString()} Online Games · {MUSIC_CATALOG.length.toLocaleString()} Music Tracks & Streams
+        VeloHub · {GAME_CATALOG.length.toLocaleString()} Games · {MOVIE_CATALOG.length.toLocaleString()} Movies · {MUSIC_CATALOG.length.toLocaleString()} Music Tracks
       </footer>
 
       <MusicPlayerBar
@@ -266,7 +565,7 @@ export default function App() {
         onToggleRepeat={() => setRepeatOne((r) => !r)}
         onToggleFavorite={handleToggleFavoriteTrack}
         onVolumeChange={setMusicVolume}
-        onOpenMusicHub={() => handleNavigate('music')}
+        onOpenMusicHub={() => navigateToView('music')}
         onClosePlayer={() => {
           setIsMusicPlaying(false);
           setCurrentTrack(null);

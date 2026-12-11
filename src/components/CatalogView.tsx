@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
-import { CatalogSort, GameItem, Genre, PlayerProgress } from '../types';
+import { CardDensity, CatalogSort, GameItem, Genre, PlayerProgress } from '../types';
 import { ALL_GENRES, filterAndSortCatalog } from '../data/catalog';
 import { GameCard } from './GameCard';
 
@@ -8,6 +8,7 @@ interface CatalogViewProps {
   catalog: GameItem[];
   progress: PlayerProgress;
   initialGenre: Genre | 'All';
+  cardDensity: CardDensity;
   onPlay: (game: GameItem) => void;
   onToggleFavorite: (gameId: string) => void;
 }
@@ -18,6 +19,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   catalog,
   progress,
   initialGenre,
+  cardDensity,
   onPlay,
   onToggleFavorite,
 }) => {
@@ -68,6 +70,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     setGenre(nextGenre);
     setPage(1);
   };
+
+  const gridClass =
+    cardDensity === 'compact'
+      ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3'
+      : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4';
 
   return (
     <div className="space-y-6">
@@ -164,13 +171,14 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" data-testid="catalog-grid">
+          <div className={gridClass} data-testid="catalog-grid">
             {visibleGames.map((game) => (
               <GameCard
                 key={game.id}
                 game={game}
                 isFavorite={progress.favorites.includes(game.id)}
                 playtimeSeconds={progress.playtimeByGame[game.id] ?? 0}
+                cardDensity={cardDensity}
                 onPlay={onPlay}
                 onToggleFavorite={onToggleFavorite}
               />

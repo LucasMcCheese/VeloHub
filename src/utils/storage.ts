@@ -4,13 +4,19 @@ const PREFS_KEY = 'vertex.hub.preferences.v1';
 const PROGRESS_KEY = 'vertex.hub.progress.v1';
 
 export const DEFAULT_PREFERENCES: HubPreferences = {
-  themeId: 'midnight',
-  accentHex: '#F59E0B',
+  themeId: 'velodock',
+  accentHex: '#818CF8',
   cloakPreset: 'none',
   customCloakTitle: 'Linear Algebra — Lecture Notes',
   panicKey: 'Escape',
   soundEnabled: true,
   autoLevelAudio: true,
+  cardDensity: 'comfortable',
+  showQuickDock: true,
+  clock24Hour: false,
+  reduceMotion: false,
+  autoSwitchMirrors: true,
+  defaultView: 'home',
 };
 
 export const DEFAULT_PROGRESS: PlayerProgress = {
@@ -20,6 +26,8 @@ export const DEFAULT_PROGRESS: PlayerProgress = {
   highScores: {},
   playCounts: {},
   favoriteTracks: [],
+  favoriteMovies: [],
+  recentMovieIds: [],
 };
 
 function safeGetStorage(): Storage | null {
@@ -73,6 +81,8 @@ export function loadProgress(): PlayerProgress {
       highScores: parsed.highScores ?? {},
       playCounts: parsed.playCounts ?? {},
       favoriteTracks: Array.isArray(parsed.favoriteTracks) ? parsed.favoriteTracks : [],
+      favoriteMovies: Array.isArray(parsed.favoriteMovies) ? parsed.favoriteMovies : [],
+      recentMovieIds: Array.isArray(parsed.recentMovieIds) ? parsed.recentMovieIds : [],
     };
   } catch {
     return { ...DEFAULT_PROGRESS };
@@ -95,7 +105,7 @@ export function toggleFavoriteId(progress: PlayerProgress, gameId: string): Play
     ...progress,
     favorites: exists
       ? progress.favorites.filter((id) => id !== gameId)
-      : [gameId, ...progress.favorites],
+      : [gameId, ...progress.favorites].slice(0, 250),
   };
 }
 
@@ -106,7 +116,18 @@ export function toggleFavoriteTrackId(progress: PlayerProgress, trackId: string)
     ...progress,
     favoriteTracks: exists
       ? current.filter((id) => id !== trackId)
-      : [trackId, ...current],
+      : [trackId, ...current].slice(0, 250),
+  };
+}
+
+export function toggleFavoriteMovieId(progress: PlayerProgress, movieId: string): PlayerProgress {
+  const current = progress.favoriteMovies ?? [];
+  const exists = current.includes(movieId);
+  return {
+    ...progress,
+    favoriteMovies: exists
+      ? current.filter((id) => id !== movieId)
+      : [movieId, ...current].slice(0, 250),
   };
 }
 
@@ -119,6 +140,14 @@ export function recordGameLaunch(progress: PlayerProgress, gameId: string): Play
       ...progress.playCounts,
       [gameId]: (progress.playCounts[gameId] ?? 0) + 1,
     },
+  };
+}
+
+export function recordMovieWatch(progress: PlayerProgress, movieId: string): PlayerProgress {
+  const current = progress.recentMovieIds ?? [];
+  return {
+    ...progress,
+    recentMovieIds: [movieId, ...current.filter((id) => id !== movieId)].slice(0, 60),
   };
 }
 

@@ -27,6 +27,32 @@ export interface GameItem {
   mirrors: GameMirror[];
 }
 
+export type MovieGenre =
+  | 'Animation'
+  | 'Sci-Fi & Horror'
+  | 'Mystery & Noir'
+  | 'Comedy'
+  | 'Action & Adventure'
+  | 'Classic Cinema';
+
+export interface MovieMirror {
+  label: string;
+  mode: 'video-mp4' | 'iframe-src';
+  url: string;
+}
+
+export interface MovieItem {
+  id: string;
+  title: string;
+  year: number;
+  genre: MovieGenre;
+  director: string;
+  runtimeMinutes: number;
+  description: string;
+  posterUrl: string;
+  mirrors: MovieMirror[];
+}
+
 export type MusicCategory =
   | 'NCS'
   | 'Live Radio'
@@ -46,7 +72,7 @@ export interface MusicTrack {
   isLive?: boolean;
 }
 
-export type ThemeId = 'midnight' | 'obsidian' | 'slate' | 'mocha';
+export type ThemeId = 'velodock' | 'midnight' | 'obsidian' | 'slate' | 'mocha';
 
 export type CloakPresetId =
   | 'none'
@@ -57,6 +83,9 @@ export type CloakPresetId =
   | 'wikipedia'
   | 'custom';
 
+export type CardDensity = 'comfortable' | 'compact';
+export type StartupView = 'home' | 'catalog' | 'movies' | 'music';
+
 export interface HubPreferences {
   themeId: ThemeId;
   accentHex: string;
@@ -65,6 +94,12 @@ export interface HubPreferences {
   panicKey: string;
   soundEnabled: boolean;
   autoLevelAudio: boolean;
+  cardDensity: CardDensity;
+  showQuickDock: boolean;
+  clock24Hour: boolean;
+  reduceMotion: boolean;
+  autoSwitchMirrors: boolean;
+  defaultView: StartupView;
 }
 
 export interface PlayerProgress {
@@ -74,8 +109,10 @@ export interface PlayerProgress {
   highScores: Record<string, number>;
   playCounts: Record<string, number>;
   favoriteTracks?: string[];
+  favoriteMovies?: string[];
+  recentMovieIds?: string[];
 }
 
-export type HubView = 'home' | 'catalog' | 'music' | 'library' | 'settings';
+export type HubView = 'home' | 'catalog' | 'movies' | 'music' | 'library' | 'settings';
 
 export type CatalogSort = 'featured' | 'most-played' | 'az';

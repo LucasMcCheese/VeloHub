@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Loader2, Pause, RefreshCw, Server } from 'lucide-react';
 import { GameItem } from '../types';
 import { prepareGameSrcDoc } from '../utils/gameHtml';
@@ -8,15 +8,19 @@ interface OnlineGamePlayerProps {
   mirrorIndex: number;
   reloadNonce: number;
   paused: boolean;
+  autoSwitchMirrors?: boolean;
   onSwitchMirror: (nextIndex: number) => void;
   onRetry: () => void;
 }
+
+const FETCH_TIMEOUT_MS = 8500;
 
 export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
   game,
   mirrorIndex,
   reloadNonce,
   paused,
+  autoSwitchMirrors = true,
   onSwitchMirror,
   onRetry,
 }) => {
@@ -24,6 +28,21 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [srcDocHtml, setSrcDocHtml] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
+  const [fallbackNote, setFallbackNote] = useState('');
+  const failedMirrorsRef = useRef<{ gameId: string; failed: Set<number> }>({
+    gameId: game.id,
+    failed: new Set(),
+  });
+
+  if (failedMirrorsRef.current.gameId !== game.id) {
+    failedMirrorsRef.current = { gameId: game.id, failed: new Set() };
+  }
+
+  useEffect(() => {
+    if (reloadNonce > 0) {
+      failedMirrorsRef.current.failed.delete(mirrorIndex);
+    }
+  }, [reloadNonce, mirrorIndex]);
 
   useEffect(() => {
     if (paused || !mirror) return;
@@ -34,16 +53,46 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
 
     if (mirror.mode === 'iframe-src') {
       setSrcDocHtml(null);
+      setFallbackNote('');
       const timer = setTimeout(() => {
         setStatus((prev) => (prev === 'loading' ? 'ready' : prev));
-      }, 3500);
+      }, 3200);
       return () => {
         clearTimeout(timer);
         controller.abort();
       };
     }
 
+    let isCleanedUp = false;
+    let timedOut = false;
+
     setSrcDocHtml(null);
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, FETCH_TIMEOUT_MS);
+
+    const tryAutoFallback = (reason: string) => {
+      if (isCleanedUp) return false;
+      failedMirrorsRef.current.failed.add(mirrorIndex);
+      if (autoSwitchMirrors) {
+        const nextUntried = game.mirrors.findIndex(
+          (_m, idx) => idx !== mirrorIndex && !failedMirrorsRef.current.failed.has(idx)
+        );
+        if (nextUntried !== -1) {
+          setFallbackNote(
+            `${mirror.label} blocked or slow — switching to ${game.mirrors[nextUntried].label}...`
+          );
+          onSwitchMirror(nextUntried);
+          return true;
+        }
+      }
+      setFallbackNote('');
+      setErrorMsg(reason);
+      setStatus('error');
+      return false;
+    };
+
     fetch(mirror.url, { signal: controller.signal })
       .then((res) => {
         if (!res.ok) {
@@ -52,31 +101,50 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
         return res.text();
       })
       .then((raw) => {
-        if (controller.signal.aborted) return;
-        if (
-          /cdn\.jsdelivr\.net\/gh\/gn-math\/assets/i.test(raw) &&
-          game.mirrors.length > 1 &&
-          mirrorIndex + 1 < game.mirrors.length
-        ) {
-          onSwitchMirror(mirrorIndex + 1);
-          return;
+        clearTimeout(timeoutId);
+        if (isCleanedUp || controller.signal.aborted) return;
+
+        // If a gn-math file references defunct gn-math assets and a non-gn-math mirror exists, hop cleanly
+        const hasDefunctGnAssets = /cdn\.jsdelivr\.net\/gh\/gn-math\/assets/i.test(raw);
+        if (hasDefunctGnAssets && autoSwitchMirrors) {
+          const nonGnIndex = game.mirrors.findIndex(
+            (m, idx) =>
+              idx !== mirrorIndex &&
+              !failedMirrorsRef.current.failed.has(idx) &&
+              !/^GN-Math/i.test(m.label)
+          );
+          if (nonGnIndex !== -1) {
+            failedMirrorsRef.current.failed.add(mirrorIndex);
+            onSwitchMirror(nonGnIndex);
+            return;
+          }
         }
-        const prepared = prepareGameSrcDoc(raw, mirror.baseUrl);
+
+        const prepared = prepareGameSrcDoc(raw, mirror.baseUrl, mirror.url);
+        setFallbackNote('');
         setSrcDocHtml(prepared);
         setStatus('ready');
       })
       .catch((err: unknown) => {
+        clearTimeout(timeoutId);
+        if (isCleanedUp) return;
+        if (timedOut) {
+          tryAutoFallback('Connection timed out (likely blocked on this network).');
+          return;
+        }
         if (controller.signal.aborted) return;
-        setErrorMsg(
+        tryAutoFallback(
           err instanceof Error ? err.message : 'Unable to reach this game mirror.'
         );
-        setStatus('error');
       });
 
     return () => {
+      isCleanedUp = true;
+      clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [game.id, mirror?.url, mirror?.mode, mirror?.baseUrl, paused, reloadNonce]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [game.id, mirrorIndex, mirror?.url, mirror?.mode, mirror?.baseUrl, paused, reloadNonce, autoSwitchMirrors]);
 
   if (paused) {
     return (
@@ -118,7 +186,7 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
               Loading {game.title}
             </p>
             <p className="text-xs text-[var(--text-muted)] font-mono-num">
-              Mirror: {mirror.label}
+              {fallbackNote || `Mirror: ${mirror.label}`}
             </p>
           </div>
         </div>
@@ -148,7 +216,10 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
             )}
             <button
               type="button"
-              onClick={onRetry}
+              onClick={() => {
+                failedMirrorsRef.current.failed.clear();
+                onRetry();
+              }}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -172,7 +243,7 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
           allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"
           allowFullScreen
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-pointer-lock"
-          className="w-full h-full min-h-[520px] sm:min-h-[600px] border-0 bg-[#05070b]"
+          className="block w-full h-full min-h-[520px] sm:min-h-[600px] border-0 bg-[#05070b]"
         />
       ) : (
         srcDocHtml && (
@@ -185,7 +256,7 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
             allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"
             allowFullScreen
             sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-pointer-lock"
-            className="w-full h-full min-h-[520px] sm:min-h-[600px] border-0 bg-[#05070b]"
+            className="block w-full h-full min-h-[520px] sm:min-h-[600px] border-0 bg-[#05070b]"
           />
         )
       )}
