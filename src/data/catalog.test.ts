@@ -138,7 +138,7 @@ test('prepareGameSrcDoc strips X-Frame-Options, rewrites CDN links, and injects 
 
 test('progress & preference helpers handle games, movies, tracks, and new dock defaults', () => {
   assert.equal(DEFAULT_PREFERENCES.themeId, 'velodock');
-  assert.equal(DEFAULT_PREFERENCES.showQuickDock, true);
+  assert.equal(DEFAULT_PREFERENCES.showQuickDock, false);
   assert.equal(DEFAULT_PREFERENCES.autoSwitchMirrors, true);
 
   let state = { ...DEFAULT_PROGRESS };

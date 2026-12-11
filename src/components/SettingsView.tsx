@@ -304,8 +304,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
           <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-[var(--text-primary)]">Quick-Jump Dock</p>
-              <p className="text-xs text-[var(--text-muted)]">Show the "Go to" icon dock below the command bar</p>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">Keep Dock Pinned</p>
+              <p className="text-xs text-[var(--text-muted)]">Keep the "Go to" icon dock open after switching pages</p>
             </div>
             <button
               type="button"
@@ -318,7 +318,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
               }`}
             >
-              {preferences.showQuickDock ? 'Visible' : 'Collapsed'}
+              {preferences.showQuickDock ? 'Pinned' : 'Auto-hide'}
             </button>
           </div>
 

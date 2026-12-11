@@ -12,7 +12,7 @@ export const DEFAULT_PREFERENCES: HubPreferences = {
   soundEnabled: true,
   autoLevelAudio: true,
   cardDensity: 'comfortable',
-  showQuickDock: true,
+  showQuickDock: false,
   clock24Hour: false,
   reduceMotion: false,
   autoSwitchMirrors: true,
@@ -48,9 +48,16 @@ export function loadPreferences(): HubPreferences {
     const raw = storage.getItem(PREFS_KEY);
     if (!raw) return { ...DEFAULT_PREFERENCES };
     const parsed = JSON.parse(raw) as Partial<HubPreferences>;
+    const migratedKey = 'velohub.dockDefaultCollapsed.v1';
+    let showQuickDock = parsed.showQuickDock ?? DEFAULT_PREFERENCES.showQuickDock;
+    if (!storage.getItem(migratedKey)) {
+      showQuickDock = false;
+      storage.setItem(migratedKey, '1');
+    }
     return {
       ...DEFAULT_PREFERENCES,
       ...parsed,
+      showQuickDock,
     };
   } catch {
     return { ...DEFAULT_PREFERENCES };

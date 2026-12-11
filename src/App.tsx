@@ -106,7 +106,7 @@ export default function App() {
   const [historyIdx, setHistoryIdx] = useState(0);
   const activeView = history[historyIdx] ?? 'home';
 
-  const [dockOpen, setDockOpen] = useState<boolean>(() => preferences.showQuickDock);
+  const [dockOpen, setDockOpen] = useState<boolean>(false);
   const [refreshNonce, setRefreshNonce] = useState(0);
   const [catalogGenre, setCatalogGenre] = useState<Genre | 'All'>('All');
   const [activeGame, setActiveGame] = useState<GameItem | null>(() => {
@@ -224,16 +224,12 @@ export default function App() {
     }
   }, [customTracks]);
 
-  // Sync theme, reduced motion, and dock default whenever preferences change
+  // Sync theme, reduced motion, and preferences whenever preferences change
   useEffect(() => {
     applyThemeToDocument(preferences.themeId, preferences.accentHex);
     document.documentElement.dataset.reduceMotion = preferences.reduceMotion ? 'true' : 'false';
     savePreferences(preferences);
   }, [preferences]);
-
-  useEffect(() => {
-    setDockOpen(preferences.showQuickDock);
-  }, [preferences.showQuickDock]);
 
   useEffect(() => {
     applyTabCloak(preferences.cloakPreset, preferences.customCloakTitle, isPanicked);
@@ -266,6 +262,9 @@ export default function App() {
     (view: HubView) => {
       setActiveGame(null);
       setActiveMovie(null);
+      if (!preferences.showQuickDock) {
+        setDockOpen(false);
+      }
       setHistory((prev) => {
         const current = prev[historyIdx];
         if (current === view) return prev;
@@ -275,7 +274,7 @@ export default function App() {
         return truncated;
       });
     },
-    [historyIdx]
+    [historyIdx, preferences.showQuickDock]
   );
 
   const handleBack = useCallback(() => {
@@ -346,6 +345,9 @@ export default function App() {
   }, []);
 
   const handleUpdatePreferences = useCallback((patch: Partial<HubPreferences>) => {
+    if (typeof patch.showQuickDock === 'boolean') {
+      setDockOpen(patch.showQuickDock);
+    }
     setPreferences((prev) => ({ ...prev, ...patch }));
     setImportantSyncTick((t) => t + 1);
   }, []);
