@@ -1,0 +1,175 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Heart, Maximize2, Pause, Play, RefreshCw } from 'lucide-react';
+import { GameItem } from '../types';
+import { OnlineGamePlayer } from './OnlineGamePlayer';
+import { formatPlaytime, formatSessionClock } from '../utils/storage';
+
+interface PlayStageProps {
+  game: GameItem;
+  isFavorite: boolean;
+  totalGamePlaytime: number;
+  externalPaused: boolean;
+  onExit: () => void;
+  onToggleFavorite: (gameId: string) => void;
+  onTickSecond: (gameId: string) => void;
+}
+
+export const PlayStage: React.FC<PlayStageProps> = ({
+  game,
+  isFavorite,
+  totalGamePlaytime,
+  externalPaused,
+  onExit,
+  onToggleFavorite,
+  onTickSecond,
+}) => {
+  const [mirrorIndex, setMirrorIndex] = useState(0);
+  const [reloadNonce, setReloadNonce] = useState(0);
+  const [sessionSec, setSessionSec] = useState(0);
+  const [manualPaused, setManualPaused] = useState(false);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+
+  const effectivePaused = manualPaused || externalPaused;
+
+  useEffect(() => {
+    setMirrorIndex(0);
+    setReloadNonce(0);
+    setSessionSec(0);
+    setManualPaused(false);
+    document.body.dataset.state = 'playing';
+    return () => {
+      delete document.body.dataset.state;
+    };
+  }, [game.id]);
+
+  useEffect(() => {
+    if (effectivePaused) return;
+    const id = setInterval(() => {
+      setSessionSec((s) => s + 1);
+      onTickSecond(game.id);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [effectivePaused, game.id, onTickSecond]);
+
+  const handleFullscreen = () => {
+    if (!stageRef.current) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else {
+      stageRef.current.requestFullscreen?.().catch(() => {});
+    }
+  };
+
+  const activeMirror = game.mirrors[mirrorIndex] ?? game.mirrors[0];
+
+  return (
+    <div
+      ref={stageRef}
+      data-testid="play-stage"
+      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden flex flex-col"
+    >
+      {/* Compact Stage HUD */}
+      <div className="px-4 sm:px-6 py-3.5 border-b border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={onExit}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] whitespace-nowrap shrink-0"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Back
+          </button>
+          <div className="min-w-0">
+            <h1 className="font-display text-base sm:text-lg font-bold text-[var(--text-primary)] leading-tight truncate">
+              {game.title}
+            </h1>
+            <p className="text-xs text-[var(--text-muted)] font-mono-num truncate">
+              {game.genre} · {game.author || activeMirror?.label} · Total {formatPlaytime(totalGamePlaytime)}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          {game.mirrors.length > 1 && (
+            <select
+              value={mirrorIndex}
+              onChange={(e) => setMirrorIndex(Number(e.target.value))}
+              aria-label="Select mirror source"
+              className="px-2.5 py-1.5 rounded-lg text-xs bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
+            >
+              {game.mirrors.map((m, idx) => (
+                <option key={`${m.label}-${idx}`} value={idx}>
+                  Mirror {idx + 1}: {m.label}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <div className="hidden sm:flex items-center gap-2 text-xs font-mono-num px-2">
+            <span className="text-[var(--text-muted)]">SESSION</span>
+            <strong className="text-sm text-[var(--text-primary)]">
+              {formatSessionClock(sessionSec)}
+            </strong>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setManualPaused((p) => !p)}
+              aria-label={manualPaused ? 'Resume game' : 'Pause game'}
+              title={manualPaused ? 'Resume' : 'Pause & Mute Frame'}
+              className="p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+            >
+              {manualPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setReloadNonce((n) => n + 1)}
+              aria-label="Reload game frame"
+              title="Reload frame"
+              className="p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onToggleFavorite(game.id)}
+              aria-label={isFavorite ? 'Remove favorite' : 'Add favorite'}
+              className={`p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] ${
+                isFavorite ? 'text-[var(--accent)]' : 'text-[var(--text-primary)]'
+              }`}
+            >
+              <Heart className="w-4 h-4" fill={isFavorite ? 'currentColor' : 'none'} />
+            </button>
+            <button
+              type="button"
+              onClick={handleFullscreen}
+              aria-label="Toggle fullscreen"
+              className="p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+            >
+              <Maximize2 className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Online Game Frame */}
+      <OnlineGamePlayer
+        game={game}
+        mirrorIndex={mirrorIndex}
+        reloadNonce={reloadNonce}
+        paused={effectivePaused}
+        onSwitchMirror={(nextIdx) => setMirrorIndex(nextIdx)}
+        onRetry={() => setReloadNonce((n) => n + 1)}
+      />
+
+      {/* Footer Info */}
+      <div className="px-6 py-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
+        <span>Source: {activeMirror?.label ?? 'Mirror'} ({game.mirrors.length} available)</span>
+        <span className="font-mono-num text-[var(--text-muted)]">
+          If a game feels blank or blocked on your network, switch mirrors above
+        </span>
+      </div>
+    </div>
+  );
+};
