@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { User } from 'firebase/auth';
+import type { User } from '@supabase/supabase-js';
 import { GameItem, Genre, HubPreferences, HubView, MovieItem, MusicTrack, PlayerProgress } from './types';
 import { GAME_CATALOG } from './data/catalog';
 import { MOVIE_CATALOG } from './data/movieCatalog';
@@ -22,11 +22,14 @@ import {
 import {
   loadCloudUserState,
   saveCloudUserState,
-  signInWithGoogle,
+  signInWithEmail,
+  signInWithGitHub,
   signOutAccount,
   subscribeToAuth,
-  testConnection,
-} from './utils/firebase';
+  signUpWithEmail,
+  type AuthMode,
+} from './utils/supabase';
+import { AuthModal } from './components/AuthModal';
 import { TopBar } from './components/TopBar';
 import { HomeView } from './components/HomeView';
 import { CatalogView } from './components/CatalogView';
@@ -118,10 +121,11 @@ export default function App() {
   const [activeMovie, setActiveMovie] = useState<MovieItem | null>(null);
   const [isPanicked, setIsPanicked] = useState(false);
 
-  // Firebase Auth & Cloud Sync State
+  // Supabase Auth & Cloud Sync State
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
   const [importantSyncTick, setImportantSyncTick] = useState(0);
   const [playtimeDirty, setPlaytimeDirty] = useState(false);
@@ -152,9 +156,8 @@ export default function App() {
     }
   }, []);
 
-  // Initialize Firebase connection probe and subscribe to auth state
+  // Subscribe to the current Supabase session and hydrate the user's profile.
   useEffect(() => {
-    void testConnection();
     const unsubscribe = subscribeToAuth((nextUser) => {
       setUser(nextUser);
       if (!nextUser) {
@@ -163,6 +166,7 @@ export default function App() {
         return;
       }
 
+      setAuthModalOpen(false);
       setSyncStatus('syncing');
       loadCloudUserState(nextUser)
         .then(async (cloud) => {
@@ -175,6 +179,7 @@ export default function App() {
             const mergedProgress = mergeCloudAndLocalProgress(cloud.progress, localProg);
             setPreferences(cloud.preferences);
             setProgress(mergedProgress);
+            await saveCloudUserState(nextUser, cloud.preferences, mergedProgress);
             cloudHydratedRef.current = true;
             setSyncStatus('synced');
           }
@@ -378,16 +383,30 @@ export default function App() {
     setCustomTracks((prev) => [track, ...prev]);
   }, []);
 
-  const handleSignIn = useCallback(async () => {
-    setAuthLoading(true);
+  const handleSignIn = useCallback(() => {
     setAuthError(null);
+    setAuthModalOpen(true);
+  }, []);
+
+  const handleEmailAuth = useCallback(async (
+    email: string,
+    password: string,
+    mode: AuthMode
+  ): Promise<boolean> => {
+    setAuthLoading(true);
     try {
-      await signInWithGoogle();
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Unable to sign in with Google.';
-      if (!message.includes('popup-closed-by-user')) {
-        setAuthError(message);
-      }
+      return mode === 'sign-in'
+        ? await signInWithEmail(email, password)
+        : await signUpWithEmail(email, password);
+    } finally {
+      setAuthLoading(false);
+    }
+  }, []);
+
+  const handleGitHubAuth = useCallback(async () => {
+    setAuthLoading(true);
+    try {
+      await signInWithGitHub();
     } finally {
       setAuthLoading(false);
     }
@@ -398,7 +417,11 @@ export default function App() {
     if (playtimeDirty) {
       await flushCloudSync();
     }
-    await signOutAccount();
+    try {
+      await signOutAccount();
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Unable to sign out.');
+    }
   }, [playtimeDirty, flushCloudSync]);
 
   if (isPanicked) {
@@ -412,6 +435,13 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <AuthModal
+        isOpen={authModalOpen}
+        isLoading={authLoading}
+        onClose={() => setAuthModalOpen(false)}
+        onEmailAuth={handleEmailAuth}
+        onGitHubAuth={handleGitHubAuth}
+      />
       <TopBar
         activeView={activeView}
         canGoBack={Boolean(activeGame || activeMovie) || historyIdx > 0}

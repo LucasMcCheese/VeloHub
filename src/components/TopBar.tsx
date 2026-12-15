@@ -16,7 +16,8 @@ import {
   Shield,
   X,
 } from 'lucide-react';
-import type { User } from 'firebase/auth';
+import type { User } from '@supabase/supabase-js';
+import { getUserAvatar, getUserDisplayName } from '../utils/supabase';
 import { GameItem, HubView, MovieItem, MusicTrack } from '../types';
 
 interface TopBarProps {
@@ -338,20 +339,20 @@ export const TopBar: React.FC<TopBarProps> = ({
                   aria-label="Account menu"
                   className="inline-flex items-center gap-2 px-2 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] text-xs text-[var(--text-primary)] whitespace-nowrap shrink-0"
                 >
-                  {user.photoURL ? (
+                  {getUserAvatar(user) ? (
                     <img
-                      src={user.photoURL}
-                      alt={user.displayName || 'Account avatar'}
+                      src={getUserAvatar(user) ?? undefined}
+                      alt={`${getUserDisplayName(user)} account avatar`}
                       referrerPolicy="no-referrer"
                       className="w-5 h-5 rounded-full object-cover"
                     />
                   ) : (
                     <span className="w-5 h-5 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] font-bold flex items-center justify-center text-[10px]">
-                      {(user.displayName || user.email || 'U')[0]?.toUpperCase()}
+                      {getUserDisplayName(user)[0]?.toUpperCase()}
                     </span>
                   )}
                   <span className="hidden sm:inline max-w-[96px] truncate font-medium">
-                    {user.displayName?.split(' ')[0] || 'Account'}
+                    {getUserDisplayName(user).split(' ')[0]}
                   </span>
                 </button>
 
@@ -359,7 +360,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   <div className="absolute right-0 top-10 w-56 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl p-2 z-50 space-y-1">
                     <div className="px-2.5 py-2 border-b border-[var(--border-subtle)]">
                       <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                        {user.displayName || 'Signed In'}
+                        {getUserDisplayName(user)}
                       </p>
                       <p className="text-[11px] text-[var(--text-muted)] truncate">
                         {user.email}

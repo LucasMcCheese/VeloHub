@@ -1,0 +1,190 @@
+import { createClient, type User } from '@supabase/supabase-js';
+import { HubPreferences, PlayerProgress } from '../types';
+import { DEFAULT_PREFERENCES, DEFAULT_PROGRESS } from './storage';
+
+const SUPABASE_URL =
+  import.meta.env.VITE_SUPABASE_URL ?? 'https://pzjpbdvzwtridfqvpnyd.supabase.co';
+const SUPABASE_ANON_KEY =
+  import.meta.env.VITE_SUPABASE_ANON_KEY ?? 'sb_publishable_AvcpJZkRlEnaPTw8lk1SSA_st1s0bX4';
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+export type AuthMode = 'sign-in' | 'sign-up';
+
+export function subscribeToAuth(callback: (user: User | null) => void): () => void {
+  const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    callback(session?.user ?? null);
+  });
+  return () => data.subscription.unsubscribe();
+}
+
+export async function signInWithEmail(email: string, password: string): Promise<boolean> {
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  return Boolean(data.session);
+}
+
+export async function signUpWithEmail(email: string, password: string): Promise<boolean> {
+  const { data, error } = await supabase.auth.signUp({ email, password });
+  if (error) throw error;
+  return Boolean(data.session);
+}
+
+export async function signInWithGitHub(): Promise<void> {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'github',
+    options: {
+      redirectTo: `${window.location.origin}${window.location.pathname}`,
+    },
+  });
+  if (error) throw error;
+}
+
+export async function signOutAccount(): Promise<void> {
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
+}
+
+function clampString(val: unknown, fallback: string, maxLen: number): string {
+  if (typeof val !== 'string') return fallback;
+  return val.slice(0, maxLen);
+}
+
+function clampStringList(list: unknown, maxItems: number): string[] {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((item): item is string => typeof item === 'string' && item.length > 0 && item.length <= 128)
+    .slice(0, maxItems);
+}
+
+function clampNumberRecord(record: unknown, maxKeys: number): Record<string, number> {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return {};
+  const entries = Object.entries(record as Record<string, unknown>)
+    .filter(([, value]) => typeof value === 'number' && Number.isFinite(value) && value >= 0)
+    .sort((a, b) => (b[1] as number) - (a[1] as number))
+    .slice(0, maxKeys);
+  return Object.fromEntries(entries) as Record<string, number>;
+}
+
+export function sanitizePreferencesForCloud(prefs: HubPreferences): HubPreferences {
+  const validThemes = new Set(['velodock', 'midnight', 'obsidian', 'slate', 'mocha']);
+  const validCloaks = new Set(['none', 'classroom', 'drive', 'desmos', 'canvas', 'wikipedia', 'custom']);
+  const validViews = new Set(['home', 'catalog', 'movies', 'music']);
+  const hex = /^#[0-9a-fA-F]{6}$/.test(prefs.accentHex) ? prefs.accentHex : DEFAULT_PREFERENCES.accentHex;
+
+  return {
+    themeId: validThemes.has(prefs.themeId) ? prefs.themeId : DEFAULT_PREFERENCES.themeId,
+    accentHex: hex.slice(0, 16),
+    cloakPreset: validCloaks.has(prefs.cloakPreset) ? prefs.cloakPreset : DEFAULT_PREFERENCES.cloakPreset,
+    customCloakTitle: clampString(prefs.customCloakTitle, DEFAULT_PREFERENCES.customCloakTitle, 120),
+    panicKey: clampString(prefs.panicKey, 'Escape', 24) || 'Escape',
+    soundEnabled: Boolean(prefs.soundEnabled),
+    autoLevelAudio: Boolean(prefs.autoLevelAudio),
+    cardDensity: prefs.cardDensity === 'compact' ? 'compact' : 'comfortable',
+    showQuickDock: Boolean(prefs.showQuickDock),
+    clock24Hour: Boolean(prefs.clock24Hour),
+    reduceMotion: Boolean(prefs.reduceMotion),
+    autoSwitchMirrors: Boolean(prefs.autoSwitchMirrors),
+    defaultView: validViews.has(prefs.defaultView) ? prefs.defaultView : 'home',
+  };
+}
+
+export function sanitizeProgressForCloud(progress: PlayerProgress): PlayerProgress {
+  return {
+    favorites: clampStringList(progress.favorites, 250),
+    recentIds: clampStringList(progress.recentIds, 60),
+    playtimeByGame: clampNumberRecord(progress.playtimeByGame, 450),
+    highScores: clampNumberRecord(progress.highScores, 450),
+    playCounts: clampNumberRecord(progress.playCounts, 450),
+    favoriteTracks: clampStringList(progress.favoriteTracks ?? [], 250),
+    favoriteMovies: clampStringList(progress.favoriteMovies ?? [], 250),
+    recentMovieIds: clampStringList(progress.recentMovieIds ?? [], 60),
+  };
+}
+
+export interface CloudUserState {
+  preferences: HubPreferences;
+  progress: PlayerProgress;
+  existed: boolean;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+export async function loadCloudUserState(user: User): Promise<CloudUserState> {
+  const { data, error } = await supabase
+    .from('user_profiles')
+    .select('favorites, playtime, preferences')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!data) {
+    return {
+      preferences: { ...DEFAULT_PREFERENCES },
+      progress: { ...DEFAULT_PROGRESS },
+      existed: false,
+    };
+  }
+
+  const progress: PlayerProgress = {
+    ...DEFAULT_PROGRESS,
+    favorites: clampStringList(
+      isRecord(data.favorites) ? data.favorites.games : data.favorites,
+      250
+    ),
+    favoriteMovies: clampStringList(
+      isRecord(data.favorites) ? data.favorites.movies : [],
+      250
+    ),
+    favoriteTracks: clampStringList(
+      isRecord(data.favorites) ? data.favorites.tracks : [],
+      250
+    ),
+    playtimeByGame: clampNumberRecord(data.playtime, 450),
+  };
+  const preferences = isRecord(data.preferences)
+    ? ({ ...DEFAULT_PREFERENCES, ...data.preferences } as HubPreferences)
+    : { ...DEFAULT_PREFERENCES };
+
+  return {
+    preferences: sanitizePreferencesForCloud(preferences),
+    progress: sanitizeProgressForCloud(progress),
+    existed: true,
+  };
+}
+
+export async function saveCloudUserState(
+  user: User,
+  preferences: HubPreferences,
+  progress: PlayerProgress
+): Promise<void> {
+  const cleanPrefs = sanitizePreferencesForCloud(preferences);
+  const cleanProg = sanitizeProgressForCloud(progress);
+  const { error } = await supabase.from('user_profiles').upsert(
+    {
+      id: user.id,
+      favorites: {
+        games: cleanProg.favorites,
+        movies: cleanProg.favoriteMovies ?? [],
+        tracks: cleanProg.favoriteTracks ?? [],
+      },
+      playtime: cleanProg.playtimeByGame,
+      preferences: cleanPrefs,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'id' }
+  );
+  if (error) throw error;
+}
+
+export function getUserDisplayName(user: User): string {
+  const metadataName = user.user_metadata.full_name ?? user.user_metadata.name;
+  return typeof metadataName === 'string' && metadataName ? metadataName : user.email ?? 'VeloHub Account';
+}
+
+export function getUserAvatar(user: User): string | null {
+  const avatar = user.user_metadata.avatar_url ?? user.user_metadata.picture;
+  return typeof avatar === 'string' ? avatar : null;
+}

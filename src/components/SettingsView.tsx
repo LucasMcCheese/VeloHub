@@ -1,6 +1,6 @@
 import React from 'react';
 import { Cloud, LogIn, LogOut, RefreshCw } from 'lucide-react';
-import type { User } from 'firebase/auth';
+import type { User } from '@supabase/supabase-js';
 import {
   CardDensity,
   CloakPresetId,
@@ -11,6 +11,7 @@ import {
 } from '../types';
 import { ACCENT_SWATCHES, DARK_THEMES } from '../data/themes';
 import { CLOAK_PRESETS } from '../utils/cloak';
+import { getUserAvatar, getUserDisplayName } from '../utils/supabase';
 
 interface SettingsViewProps {
   preferences: HubPreferences;
@@ -103,21 +104,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           {user ? (
             <>
               <div className="flex items-center gap-3.5 min-w-0">
-                {user.photoURL ? (
+                {getUserAvatar(user) ? (
                   <img
-                    src={user.photoURL}
-                    alt={user.displayName || 'Account avatar'}
+                    src={getUserAvatar(user) ?? undefined}
+                    alt={`${getUserDisplayName(user)} account avatar`}
                     referrerPolicy="no-referrer"
                     className="w-11 h-11 rounded-full border border-[var(--border-strong)] object-cover shrink-0"
                   />
                 ) : (
                   <div className="w-11 h-11 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] font-bold flex items-center justify-center shrink-0">
-                    {(user.displayName || user.email || 'U')[0]?.toUpperCase()}
+                    {getUserDisplayName(user)[0]?.toUpperCase()}
                   </div>
                 )}
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                    {user.displayName || 'VeloHub Account'}
+                    {getUserDisplayName(user)}
                   </p>
                   <p className="text-xs text-[var(--text-muted)] truncate">
                     {user.email} ·{' '}
@@ -163,7 +164,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     Cloud Sync & Profile
                   </h2>
                   <p className="mt-0.5 text-xs text-[var(--text-secondary)] max-w-lg">
-                    Sign in with Google to save your favorite games, movies, music tracks, playtime, and theme preferences across devices.
+                    Sign in with email or GitHub to sync your favorites, playtime, and preferences across devices.
                   </p>
                 </div>
               </div>
@@ -175,7 +176,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90 disabled:opacity-50 whitespace-nowrap shrink-0 self-start sm:self-center"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                {authLoading ? 'Signing in...' : 'Sign In with Google'}
+                {authLoading ? 'Opening sign-in...' : 'Sign In'}
               </button>
             </>
           )}
