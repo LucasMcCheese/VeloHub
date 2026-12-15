@@ -229,9 +229,10 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
           data-testid="game-frame"
           srcDoc={srcDocHtml}
           title={game.title}
+          tabIndex={0}
           allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"
           allowFullScreen
-          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-pointer-lock"
+          sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms"
           className="block w-full h-full min-h-[520px] sm:min-h-[600px] border-0 bg-[#05070b]"
         />
       )}

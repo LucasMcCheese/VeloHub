@@ -165,6 +165,9 @@ test('prepareGameSrcDoc strips X-Frame-Options, rewrites CDN links, and injects 
     'https://cdn.statically.io/gh/gn-math/html@main/1-fix2.html'
   );
   assert.equal(/X-Frame-Options/i.test(out), false);
+  assert.ok(out.indexOf('data-velohub-safety') < out.indexOf('<script src='));
+  assert.ok(out.includes('window.open = () => null'));
+  assert.ok(out.includes("type === 'beforeunload'"));
   assert.ok(out.includes('https://cdn.statically.io/gh/Replku/Ovo@main/app.js'));
   assert.ok(out.includes('<base href="https://cdn.statically.io/gh/a456pur/seraph@main/games/slope/" />'));
 
