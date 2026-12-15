@@ -1,7 +1,24 @@
 import onlineGamesData from './onlineGames.json';
-import { CatalogSort, GameItem, Genre } from '../types';
+import { CatalogSort, GameItem, GameMirror, Genre } from '../types';
 
-export const GAME_CATALOG: GameItem[] = onlineGamesData as GameItem[];
+function mirrorPriority(mirror: GameMirror): number {
+  const hostname = new URL(mirror.url).hostname.toLowerCase();
+  if (hostname === 'cdn.jsdelivr.net') return 0;
+  if (
+    hostname === 'netlify.app' ||
+    hostname.endsWith('.netlify.app') ||
+    hostname === 'cdn.statically.io' ||
+    hostname === 'rawcdn.githack.com'
+  ) {
+    return 2;
+  }
+  return 1;
+}
+
+export const GAME_CATALOG: GameItem[] = (onlineGamesData as GameItem[]).map((game) => ({
+  ...game,
+  mirrors: [...game.mirrors].sort((a, b) => mirrorPriority(a) - mirrorPriority(b)),
+}));
 
 export const GAME_BY_ID: Record<string, GameItem> = Object.fromEntries(
   GAME_CATALOG.map((g) => [g.id, g])

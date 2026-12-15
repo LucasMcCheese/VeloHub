@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import { GAME_CATALOG, filterAndSortCatalog } from './catalog';
 import { MOVIE_CATALOG, filterAndSortMovies } from './movieCatalog';
 import { MUSIC_CATALOG, filterMusicTracks, pickNextTrack } from './musicCatalog';
-import { prepareGameSrcDoc } from '../utils/gameHtml';
+import {
+  isFilterRedirectUrl,
+  isValidGameHtml,
+  prepareGameSrcDoc,
+} from '../utils/gameHtml';
 import {
   formatPlaytime,
   formatSessionClock,
@@ -118,6 +122,39 @@ test('filterAndSortCatalog filters by search term and genre accurately', () => {
   );
   assert.ok(sportsMatches.length >= 10);
   assert.ok(sportsMatches.every((g) => g.genre === 'Sports'));
+});
+
+test('game mirrors prioritize cdn.jsdelivr.net and keep fallback hosts last', () => {
+  const priority = (url: string) => {
+    const hostname = new URL(url).hostname;
+    if (hostname === 'cdn.jsdelivr.net') return 0;
+    if (
+      hostname === 'netlify.app' ||
+      hostname.endsWith('.netlify.app') ||
+      hostname === 'cdn.statically.io' ||
+      hostname === 'rawcdn.githack.com'
+    ) {
+      return 2;
+    }
+    return 1;
+  };
+
+  for (const game of GAME_CATALOG) {
+    const priorities = game.mirrors.map((mirror) => priority(mirror.url));
+    assert.deepEqual(
+      priorities,
+      [...priorities].sort((a, b) => a - b),
+      `${game.title} mirrors should follow source priority`
+    );
+  }
+});
+
+test('game HTML validation rejects filter pages and recognizes playable markup', () => {
+  assert.equal(isValidGameHtml('<!doctype html><html><body><canvas></canvas><script src="game.js"></script></body></html>'), true);
+  assert.equal(isValidGameHtml('<html><body><h1>This site is blocked by your school</h1><script src="filter.js"></script></body></html>'), false);
+  assert.equal(isValidGameHtml('<html><body><p>Welcome</p></body></html>'), false);
+  assert.equal(isFilterRedirectUrl('https://blocked.securly.com/'), true);
+  assert.equal(isFilterRedirectUrl('https://cdn.jsdelivr.net/gh/example/game/index.html'), false);
 });
 
 test('prepareGameSrcDoc strips X-Frame-Options, rewrites CDN links, and injects base URL cleanly', () => {

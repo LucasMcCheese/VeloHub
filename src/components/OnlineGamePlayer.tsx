@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Loader2, Pause, RefreshCw, Server } from 'lucide-react';
 import { GameItem } from '../types';
-import { prepareGameSrcDoc } from '../utils/gameHtml';
+import { isFilterRedirectUrl, isValidGameHtml, prepareGameSrcDoc } from '../utils/gameHtml';
 
 interface OnlineGamePlayerProps {
   game: GameItem;
@@ -13,7 +13,7 @@ interface OnlineGamePlayerProps {
   onRetry: () => void;
 }
 
-const FETCH_TIMEOUT_MS = 8500;
+const FETCH_TIMEOUT_MS = 3000;
 
 export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
   game,
@@ -50,19 +50,7 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
     const controller = new AbortController();
     setStatus('loading');
     setErrorMsg('');
-
-    if (mirror.mode === 'iframe-src') {
-      setSrcDocHtml(null);
-      setFallbackNote('');
-      const timer = setTimeout(() => {
-        setStatus((prev) => (prev === 'loading' ? 'ready' : prev));
-      }, 3200);
-      return () => {
-        clearTimeout(timer);
-        controller.abort();
-      };
-    }
-
+    setFallbackNote('');
     let isCleanedUp = false;
     let timedOut = false;
 
@@ -93,16 +81,21 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
       return false;
     };
 
-    fetch(mirror.url, { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error(`Mirror returned HTTP ${res.status}`);
+    void (async () => {
+      try {
+        const response = await fetch(mirror.url, { signal: controller.signal });
+        if (!response.ok) {
+          throw new Error(`Mirror returned HTTP ${response.status}`);
         }
-        return res.text();
-      })
-      .then((raw) => {
+        const raw = await response.text();
         clearTimeout(timeoutId);
         if (isCleanedUp || controller.signal.aborted) return;
+        if (isFilterRedirectUrl(response.url)) {
+          throw new Error('Mirror redirected to a network filter block page.');
+        }
+        if (!isValidGameHtml(raw)) {
+          throw new Error('Mirror returned a filter block page or invalid game HTML.');
+        }
 
         // If a gn-math file references defunct gn-math assets and a non-gn-math mirror exists, hop cleanly
         const hasDefunctGnAssets = /cdn\.jsdelivr\.net\/gh\/gn-math\/assets/i.test(raw);
@@ -120,12 +113,12 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
           }
         }
 
-        const prepared = prepareGameSrcDoc(raw, mirror.baseUrl, mirror.url);
+        const baseUrl = mirror.baseUrl ?? new URL('.', mirror.url).href;
+        const prepared = prepareGameSrcDoc(raw, baseUrl, mirror.url);
         setFallbackNote('');
         setSrcDocHtml(prepared);
         setStatus('ready');
-      })
-      .catch((err: unknown) => {
+      } catch (err: unknown) {
         clearTimeout(timeoutId);
         if (isCleanedUp) return;
         if (timedOut) {
@@ -136,7 +129,8 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
         tryAutoFallback(
           err instanceof Error ? err.message : 'Unable to reach this game mirror.'
         );
-      });
+      }
+    })();
 
     return () => {
       isCleanedUp = true;
@@ -229,36 +223,17 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
         </div>
       )}
 
-      {mirror.mode === 'iframe-src' ? (
+      {srcDocHtml && (
         <iframe
           key={`${game.id}-${mirrorIndex}-${reloadNonce}`}
           data-testid="game-frame"
-          src={mirror.url}
+          srcDoc={srcDocHtml}
           title={game.title}
-          onLoad={() => setStatus('ready')}
-          onError={() => {
-            setErrorMsg('Mirror refused iframe connection.');
-            setStatus('error');
-          }}
           allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"
           allowFullScreen
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-pointer-lock"
           className="block w-full h-full min-h-[520px] sm:min-h-[600px] border-0 bg-[#05070b]"
         />
-      ) : (
-        srcDocHtml && (
-          <iframe
-            key={`${game.id}-${mirrorIndex}-${reloadNonce}`}
-            data-testid="game-frame"
-            srcDoc={srcDocHtml}
-            title={game.title}
-            onLoad={() => setStatus('ready')}
-            allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"
-            allowFullScreen
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-pointer-lock"
-            className="block w-full h-full min-h-[520px] sm:min-h-[600px] border-0 bg-[#05070b]"
-          />
-        )
       )}
     </div>
   );
