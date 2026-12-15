@@ -20,6 +20,7 @@ interface SettingsViewProps {
   authLoading: boolean;
   authError: string | null;
   syncStatus: 'idle' | 'syncing' | 'synced' | 'error';
+  syncError: string | null;
   onSignIn: () => void;
   onSignOut: () => void;
   onSyncNow: () => void;
@@ -51,6 +52,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   authLoading,
   authError,
   syncStatus,
+  syncError,
   onSignIn,
   onSignOut,
   onSyncNow,
@@ -164,7 +166,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     Cloud Sync & Profile
                   </h2>
                   <p className="mt-0.5 text-xs text-[var(--text-secondary)] max-w-lg">
-                    Sign in with email or GitHub to sync your favorites, playtime, and preferences across devices.
+                    Sign in with email to sync your favorites, playtime, and preferences across devices.
                   </p>
                 </div>
               </div>
@@ -181,6 +183,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </>
           )}
         </div>
+
+        {syncError && (
+          <p role="alert" className="text-xs text-rose-400 px-1">
+            {syncError}
+          </p>
+        )}
 
         {authError && (
           <p className="text-xs text-rose-400 px-1">{authError}</p>

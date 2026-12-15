@@ -23,7 +23,6 @@ import {
   loadCloudUserState,
   saveCloudUserState,
   signInWithEmail,
-  signInWithGitHub,
   signOutAccount,
   subscribeToAuth,
   signUpWithEmail,
@@ -87,6 +86,13 @@ function mergeMaxRecords(
   return Object.fromEntries(topEntries);
 }
 
+function getErrorMessage(error: unknown): string {
+  if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string') {
+    return error.message;
+  }
+  return String(error);
+}
+
 function mergeCloudAndLocalProgress(cloud: PlayerProgress, local: PlayerProgress): PlayerProgress {
   return {
     favorites: mergeUniqueLists(cloud.favorites, local.favorites, 250),
@@ -127,6 +133,7 @@ export default function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [importantSyncTick, setImportantSyncTick] = useState(0);
   const [playtimeDirty, setPlaytimeDirty] = useState(false);
   const cloudHydratedRef = useRef(false);
@@ -147,11 +154,13 @@ export default function App() {
     const { user: curUser, preferences: curPrefs, progress: curProg } = latestStateRef.current;
     if (!curUser || !cloudHydratedRef.current) return;
     setSyncStatus('syncing');
+    setSyncError(null);
     try {
       await saveCloudUserState(curUser, curPrefs, curProg);
       setPlaytimeDirty(false);
       setSyncStatus('synced');
-    } catch {
+    } catch (error) {
+      setSyncError(getErrorMessage(error));
       setSyncStatus('error');
     }
   }, []);
@@ -162,12 +171,14 @@ export default function App() {
       setUser(nextUser);
       if (!nextUser) {
         cloudHydratedRef.current = false;
+        setSyncError(null);
         setSyncStatus('idle');
         return;
       }
 
       setAuthModalOpen(false);
       setSyncStatus('syncing');
+      setSyncError(null);
       loadCloudUserState(nextUser)
         .then(async (cloud) => {
           const { preferences: localPrefs, progress: localProg } = latestStateRef.current;
@@ -184,8 +195,9 @@ export default function App() {
             setSyncStatus('synced');
           }
         })
-        .catch(() => {
+        .catch((error: unknown) => {
           cloudHydratedRef.current = true;
+          setSyncError(getErrorMessage(error));
           setSyncStatus('error');
         });
     });
@@ -403,15 +415,6 @@ export default function App() {
     }
   }, []);
 
-  const handleGitHubAuth = useCallback(async () => {
-    setAuthLoading(true);
-    try {
-      await signInWithGitHub();
-    } finally {
-      setAuthLoading(false);
-    }
-  }, []);
-
   const handleSignOut = useCallback(async () => {
     setAuthError(null);
     if (playtimeDirty) {
@@ -440,7 +443,6 @@ export default function App() {
         isLoading={authLoading}
         onClose={() => setAuthModalOpen(false)}
         onEmailAuth={handleEmailAuth}
-        onGitHubAuth={handleGitHubAuth}
       />
       <TopBar
         activeView={activeView}
@@ -557,6 +559,7 @@ export default function App() {
             authLoading={authLoading}
             authError={authError}
             syncStatus={syncStatus}
+            syncError={syncError}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
             onSyncNow={() => void flushCloudSync()}

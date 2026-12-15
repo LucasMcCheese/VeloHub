@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Github, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { AuthMode } from '../utils/supabase';
 
 interface AuthModalProps {
@@ -7,7 +7,6 @@ interface AuthModalProps {
   isLoading: boolean;
   onClose: () => void;
   onEmailAuth: (email: string, password: string, mode: AuthMode) => Promise<boolean>;
-  onGitHubAuth: () => Promise<void>;
 }
 
 export function AuthModal({
@@ -15,7 +14,6 @@ export function AuthModal({
   isLoading,
   onClose,
   onEmailAuth,
-  onGitHubAuth,
 }: AuthModalProps) {
   const [mode, setMode] = useState<AuthMode>('sign-in');
   const [email, setEmail] = useState('');
@@ -38,15 +36,6 @@ export function AuthModal({
       }
     } catch (authError) {
       setError(authError instanceof Error ? authError.message : 'Unable to authenticate.');
-    }
-  };
-
-  const handleGitHub = async () => {
-    setError(null);
-    try {
-      await onGitHubAuth();
-    } catch (authError) {
-      setError(authError instanceof Error ? authError.message : 'Unable to continue with GitHub.');
     }
   };
 
@@ -78,23 +67,7 @@ export function AuthModal({
           Sync your favorites, playtime, and preferences across devices.
         </p>
 
-        <button
-          type="button"
-          onClick={() => void handleGitHub()}
-          disabled={isLoading}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-50"
-        >
-          <Github className="h-4 w-4" />
-          Continue with GitHub
-        </button>
-
-        <div className="my-5 flex items-center gap-3 text-xs text-[var(--text-muted)]">
-          <span className="h-px flex-1 bg-[var(--border-subtle)]" />
-          or continue with email
-          <span className="h-px flex-1 bg-[var(--border-subtle)]" />
-        </div>
-
-        <form onSubmit={(event) => void handleSubmit(event)} className="space-y-3">
+        <form onSubmit={(event) => void handleSubmit(event)} className="mt-5 space-y-3">
           <label className="block space-y-1.5 text-xs font-medium text-[var(--text-secondary)]">
             Email
             <input

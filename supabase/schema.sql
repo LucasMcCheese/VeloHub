@@ -1,6 +1,6 @@
 create table if not exists public.user_profiles (
   id uuid primary key references auth.users (id) on delete cascade,
-  favorites jsonb not null default '{"games":[],"movies":[],"tracks":[]}'::jsonb,
+  favorites jsonb not null default '[]'::jsonb,
   playtime jsonb not null default '{}'::jsonb,
   preferences jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()

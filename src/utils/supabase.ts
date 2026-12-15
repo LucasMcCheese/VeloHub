@@ -30,16 +30,6 @@ export async function signUpWithEmail(email: string, password: string): Promise<
   return Boolean(data.session);
 }
 
-export async function signInWithGitHub(): Promise<void> {
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: 'github',
-    options: {
-      redirectTo: `${window.location.origin}${window.location.pathname}`,
-    },
-  });
-  if (error) throw error;
-}
-
 export async function signOutAccount(): Promise<void> {
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
@@ -115,7 +105,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export async function loadCloudUserState(user: User): Promise<CloudUserState> {
   const { data, error } = await supabase
     .from('user_profiles')
-    .select('favorites, playtime, preferences')
+    .select('id, favorites, playtime, preferences, updated_at')
     .eq('id', user.id)
     .maybeSingle();
 
@@ -128,25 +118,27 @@ export async function loadCloudUserState(user: User): Promise<CloudUserState> {
     };
   }
 
+  const storedPreferences = isRecord(data.preferences) ? data.preferences : {};
+  const storedVeloHubData = isRecord(storedPreferences.__velohub)
+    ? storedPreferences.__velohub
+    : {};
+  const storedProgress = isRecord(storedVeloHubData.progress) ? storedVeloHubData.progress : {};
+  const legacyFavorites = isRecord(data.favorites) ? data.favorites : {};
   const progress: PlayerProgress = {
     ...DEFAULT_PROGRESS,
     favorites: clampStringList(
-      isRecord(data.favorites) ? data.favorites.games : data.favorites,
+      Array.isArray(data.favorites) ? data.favorites : legacyFavorites.games,
       250
     ),
-    favoriteMovies: clampStringList(
-      isRecord(data.favorites) ? data.favorites.movies : [],
-      250
-    ),
-    favoriteTracks: clampStringList(
-      isRecord(data.favorites) ? data.favorites.tracks : [],
-      250
-    ),
+    recentIds: clampStringList(storedProgress.recentIds, 60),
     playtimeByGame: clampNumberRecord(data.playtime, 450),
+    highScores: clampNumberRecord(storedProgress.highScores, 450),
+    playCounts: clampNumberRecord(storedProgress.playCounts, 450),
+    favoriteMovies: clampStringList(storedProgress.favoriteMovies ?? legacyFavorites.movies, 250),
+    favoriteTracks: clampStringList(storedProgress.favoriteTracks ?? legacyFavorites.tracks, 250),
+    recentMovieIds: clampStringList(storedProgress.recentMovieIds, 60),
   };
-  const preferences = isRecord(data.preferences)
-    ? ({ ...DEFAULT_PREFERENCES, ...data.preferences } as HubPreferences)
-    : { ...DEFAULT_PREFERENCES };
+  const preferences = { ...DEFAULT_PREFERENCES, ...storedPreferences } as HubPreferences;
 
   return {
     preferences: sanitizePreferencesForCloud(preferences),
@@ -165,13 +157,21 @@ export async function saveCloudUserState(
   const { error } = await supabase.from('user_profiles').upsert(
     {
       id: user.id,
-      favorites: {
-        games: cleanProg.favorites,
-        movies: cleanProg.favoriteMovies ?? [],
-        tracks: cleanProg.favoriteTracks ?? [],
-      },
+      favorites: cleanProg.favorites,
       playtime: cleanProg.playtimeByGame,
-      preferences: cleanPrefs,
+      preferences: {
+        ...cleanPrefs,
+        __velohub: {
+          progress: {
+            recentIds: cleanProg.recentIds,
+            highScores: cleanProg.highScores,
+            playCounts: cleanProg.playCounts,
+            favoriteTracks: cleanProg.favoriteTracks ?? [],
+            favoriteMovies: cleanProg.favoriteMovies ?? [],
+            recentMovieIds: cleanProg.recentMovieIds ?? [],
+          },
+        },
+      },
       updated_at: new Date().toISOString(),
     },
     { onConflict: 'id' }
