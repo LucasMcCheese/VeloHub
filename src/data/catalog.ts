@@ -1,18 +1,23 @@
 import onlineGamesData from './onlineGames.json';
 import { CatalogSort, GameItem, GameMirror, Genre } from '../types';
 
-function mirrorPriority(mirror: GameMirror): number {
+export function mirrorPriority(mirror: GameMirror): number {
   const hostname = new URL(mirror.url).hostname.toLowerCase();
   if (hostname === 'cdn.jsdelivr.net') return 0;
+  if (hostname === 'fastly.jsdelivr.net' || hostname === 'gcore.jsdelivr.net') return 1;
+  if (hostname === '3kh0-lite.pages.dev' || hostname === 'iza165.github.io') return 2;
+  if (hostname === 'cdn.statically.io') return 3;
   if (
+    hostname === 'gms.parcoil.com' ||
     hostname === 'netlify.app' ||
     hostname.endsWith('.netlify.app') ||
-    hostname === 'cdn.statically.io' ||
-    hostname === 'rawcdn.githack.com'
+    mirror.mode === 'iframe-src'
   ) {
-    return 2;
+    return 4;
   }
-  return 1;
+  if (hostname === 'rawcdn.githack.com') return 5;
+  if (hostname === 'raw.githubusercontent.com') return 6;
+  return 4;
 }
 
 export const GAME_CATALOG: GameItem[] = (onlineGamesData as GameItem[]).map((game) => ({

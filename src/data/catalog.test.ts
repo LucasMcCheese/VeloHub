@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GAME_CATALOG, filterAndSortCatalog } from './catalog';
+import { GAME_CATALOG, filterAndSortCatalog, mirrorPriority } from './catalog';
 import { MOVIE_CATALOG, filterAndSortMovies } from './movieCatalog';
 import { MUSIC_CATALOG, filterMusicTracks, pickNextTrack } from './musicCatalog';
 import {
@@ -124,29 +124,26 @@ test('filterAndSortCatalog filters by search term and genre accurately', () => {
   assert.ok(sportsMatches.every((g) => g.genre === 'Sports'));
 });
 
-test('game mirrors prioritize cdn.jsdelivr.net and keep fallback hosts last', () => {
-  const priority = (url: string) => {
-    const hostname = new URL(url).hostname;
-    if (hostname === 'cdn.jsdelivr.net') return 0;
-    if (
-      hostname === 'netlify.app' ||
-      hostname.endsWith('.netlify.app') ||
-      hostname === 'cdn.statically.io' ||
-      hostname === 'rawcdn.githack.com'
-    ) {
-      return 2;
-    }
-    return 1;
-  };
-
+test('game mirrors prioritize fast CDNs ahead of fallback, GitHack, and raw hosts', () => {
   for (const game of GAME_CATALOG) {
-    const priorities = game.mirrors.map((mirror) => priority(mirror.url));
+    const priorities = game.mirrors.map((mirror) => mirrorPriority(mirror));
     assert.deepEqual(
       priorities,
       [...priorities].sort((a, b) => a - b),
       `${game.title} mirrors should follow source priority`
     );
   }
+});
+
+test('original Buckshot Roulette is removed while Buckshot Roulette, Webport remains playable', () => {
+  assert.equal(
+    GAME_CATALOG.some((g) => g.id === 'gm-buckshotroulette-184' || g.title.toLowerCase() === 'buckshot roulette'),
+    false,
+    'Original Buckshot Roulette entry should be removed'
+  );
+  const webport = GAME_CATALOG.find((g) => g.id === 'gm-buckshotroulettewebport-1380');
+  assert.ok(webport, 'Buckshot Roulette, Webport should remain in catalog');
+  assert.equal(webport.title, 'Buckshot Roulette, Webport');
 });
 
 test('game HTML validation rejects filter pages and recognizes playable markup', () => {
@@ -157,7 +154,7 @@ test('game HTML validation rejects filter pages and recognizes playable markup',
   assert.equal(isFilterRedirectUrl('https://cdn.jsdelivr.net/gh/example/game/index.html'), false);
 });
 
-test('prepareGameSrcDoc strips X-Frame-Options, rewrites CDN links, and injects base URL cleanly', () => {
+test('prepareGameSrcDoc strips X-Frame-Options, rewrites CDN/root links, and injects base URL cleanly', () => {
   const raw = `<!doctype html><html><head><meta http-equiv="X-Frame-Options" content="deny"><script src="https://cdn.jsdelivr.net/gh/Replku/Ovo@main/app.js"></script><title>Slope</title></head><body></body></html>`;
   const out = prepareGameSrcDoc(
     raw,
@@ -174,6 +171,32 @@ test('prepareGameSrcDoc strips X-Frame-Options, rewrites CDN links, and injects 
   const alreadyHasBase = `<html><head><base href="https://example.com/" /></head></html>`;
   const out2 = prepareGameSrcDoc(alreadyHasBase, 'https://other.com/');
   assert.equal(out2.match(/<base/gi)?.length, 1);
+
+  const gnRaw = `<html><head></head><body><script src="https://cdn.jsdelivr.net/gh/gn-math/assets@main/game/main.js"></script></body></html>`;
+  const gnOut = prepareGameSrcDoc(
+    gnRaw,
+    'https://cdn.jsdelivr.net/gh/freebuisness/html@main/',
+    'https://cdn.jsdelivr.net/gh/freebuisness/html@main/1.html'
+  );
+  assert.ok(gnOut.includes('https://fastly.jsdelivr.net/gh/freebuisness/assets@main/game/main.js'));
+
+  const truffledRaw = `<html><head><base href="https://rawcdn.githack.com/Stratus-Games/Buckshot-NEWEST-Port/V1.14/"></head><body><script src="https://cdn.jsdelivr.net/gh/skidding-code/truffled-lib@c0296/chunk.js"></script></body></html>`;
+  const truffledOut = prepareGameSrcDoc(
+    truffledRaw,
+    'https://fastly.jsdelivr.net/gh/skidding-code/truffled-lib@main/html/',
+    'https://fastly.jsdelivr.net/gh/skidding-code/truffled-lib@main/html/82.html'
+  );
+  assert.ok(truffledOut.includes('https://fastly.jsdelivr.net/gh/Stratus-Games/Buckshot-NEWEST-Port@V1.14/'));
+  assert.ok(truffledOut.includes('https://fastly.jsdelivr.net/gh/skidding-code/truffled-lib@c0296/chunk.js'));
+
+  const seleniteRaw = `<html><head><script src="/js/all.js"></script><script src="//cdn.example.com/lib.js"></script></head><body></body></html>`;
+  const seleniteOut = prepareGameSrcDoc(
+    seleniteRaw,
+    'https://fastly.jsdelivr.net/gh/selenite-cc/selenite-old@main/slope/',
+    'https://fastly.jsdelivr.net/gh/selenite-cc/selenite-old@main/slope/index.html'
+  );
+  assert.ok(seleniteOut.includes('src="https://fastly.jsdelivr.net/gh/selenite-cc/selenite-old@main/js/all.js"'));
+  assert.ok(seleniteOut.includes('src="//cdn.example.com/lib.js"'));
 });
 
 test('progress & preference helpers handle games, movies, tracks, and new dock defaults', () => {

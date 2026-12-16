@@ -296,7 +296,7 @@ async function main() {
       return;
     }
     const key = normalizeTitleKey(cleanTitle);
-    if (!key) return;
+    if (!key || key === 'buckshotroulette') return;
 
     const rawMirrors = Array.isArray(entry.mirrors) ? entry.mirrors : [entry.mirror];
     const incomingMirrors = rawMirrors.filter((m) => {

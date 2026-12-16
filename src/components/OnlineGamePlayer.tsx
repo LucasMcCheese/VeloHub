@@ -13,7 +13,8 @@ interface OnlineGamePlayerProps {
   onRetry: () => void;
 }
 
-const FETCH_TIMEOUT_MS = 3000;
+const FETCH_TIMEOUT_MS = 8000;
+const IFRAME_READY_FALLBACK_MS = 5000;
 
 export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
   game,
@@ -51,14 +52,9 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
     setStatus('loading');
     setErrorMsg('');
     setFallbackNote('');
+    setSrcDocHtml(null);
     let isCleanedUp = false;
     let timedOut = false;
-
-    setSrcDocHtml(null);
-    const timeoutId = setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, FETCH_TIMEOUT_MS);
 
     const tryAutoFallback = (reason: string) => {
       if (isCleanedUp) return false;
@@ -81,6 +77,24 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
       return false;
     };
 
+    if (mirror.mode === 'iframe-src') {
+      const readyTimer = setTimeout(() => {
+        if (!isCleanedUp) {
+          setStatus((prev) => (prev === 'loading' ? 'ready' : prev));
+        }
+      }, IFRAME_READY_FALLBACK_MS);
+
+      return () => {
+        isCleanedUp = true;
+        clearTimeout(readyTimer);
+      };
+    }
+
+    const timeoutId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, FETCH_TIMEOUT_MS);
+
     void (async () => {
       try {
         const response = await fetch(mirror.url, { signal: controller.signal });
@@ -95,22 +109,6 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
         }
         if (!isValidGameHtml(raw)) {
           throw new Error('Mirror returned a filter block page or invalid game HTML.');
-        }
-
-        // If a gn-math file references defunct gn-math assets and a non-gn-math mirror exists, hop cleanly
-        const hasDefunctGnAssets = /cdn\.jsdelivr\.net\/gh\/gn-math\/assets/i.test(raw);
-        if (hasDefunctGnAssets && autoSwitchMirrors) {
-          const nonGnIndex = game.mirrors.findIndex(
-            (m, idx) =>
-              idx !== mirrorIndex &&
-              !failedMirrorsRef.current.failed.has(idx) &&
-              !/^GN-Math/i.test(m.label)
-          );
-          if (nonGnIndex !== -1) {
-            failedMirrorsRef.current.failed.add(mirrorIndex);
-            onSwitchMirror(nonGnIndex);
-            return;
-          }
         }
 
         const baseUrl = mirror.baseUrl ?? new URL('.', mirror.url).href;
@@ -166,6 +164,7 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
 
   const hasAltMirror = game.mirrors.length > 1;
   const nextMirrorIndex = (mirrorIndex + 1) % game.mirrors.length;
+  const isIframeSrc = mirror.mode === 'iframe-src';
 
   return (
     <div className="relative w-full h-full min-h-[520px] sm:min-h-[600px] bg-[#05070b] flex-1">
@@ -223,7 +222,36 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
         </div>
       )}
 
-      {srcDocHtml && (
+      {isIframeSrc && status !== 'error' && (
+        <iframe
+          key={`${game.id}-${mirrorIndex}-${reloadNonce}`}
+          data-testid="game-frame"
+          src={mirror.url}
+          title={game.title}
+          tabIndex={0}
+          onLoad={() => setStatus('ready')}
+          onError={() => {
+            failedMirrorsRef.current.failed.add(mirrorIndex);
+            if (autoSwitchMirrors) {
+              const nextUntried = game.mirrors.findIndex(
+                (_m, idx) => idx !== mirrorIndex && !failedMirrorsRef.current.failed.has(idx)
+              );
+              if (nextUntried !== -1) {
+                onSwitchMirror(nextUntried);
+                return;
+              }
+            }
+            setErrorMsg('Embedded game frame failed to load.');
+            setStatus('error');
+          }}
+          allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"
+          allowFullScreen
+          sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms"
+          className="block w-full h-full min-h-[520px] sm:min-h-[600px] border-0 bg-[#05070b]"
+        />
+      )}
+
+      {!isIframeSrc && srcDocHtml && (
         <iframe
           key={`${game.id}-${mirrorIndex}-${reloadNonce}`}
           data-testid="game-frame"
