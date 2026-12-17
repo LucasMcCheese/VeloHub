@@ -266,7 +266,7 @@ export const MusicPlayerBar: React.FC<MusicPlayerBarProps> = ({
                 type="button"
                 onClick={onOpenMusicHub}
                 aria-label="Open Music Studio"
-                className="w-8 h-8 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--accent)] shrink-0"
+                className="vh-control w-8 h-8 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] flex items-center justify-center text-[var(--accent)] shrink-0"
               >
                 <Disc3
                   className={`w-4 h-4 ${isPlaying && !audioError ? 'animate-spin' : ''}`}
@@ -289,7 +289,7 @@ export const MusicPlayerBar: React.FC<MusicPlayerBarProps> = ({
                 type="button"
                 onClick={() => onToggleFavorite(track.id)}
                 aria-label={isFavorite ? `Unfavorite ${track.title}` : `Favorite ${track.title}`}
-                className={`hidden sm:inline-flex p-1.5 rounded-md transition-colors shrink-0 ${
+                className={`vh-control hidden sm:inline-flex p-1.5 rounded-md shrink-0 ${
                   isFavorite
                     ? 'text-[var(--accent)]'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -306,7 +306,7 @@ export const MusicPlayerBar: React.FC<MusicPlayerBarProps> = ({
                 onClick={onToggleShuffle}
                 aria-label="Toggle shuffle"
                 aria-pressed={shuffle}
-                className={`hidden md:inline-flex p-1.5 rounded-md transition-colors ${
+                className={`vh-control hidden md:inline-flex p-1.5 rounded-md ${
                   shuffle
                     ? 'text-[var(--accent)]'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -319,7 +319,7 @@ export const MusicPlayerBar: React.FC<MusicPlayerBarProps> = ({
                 type="button"
                 onClick={onPrev}
                 aria-label="Previous track"
-                className="p-1.5 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                className="vh-control p-1.5 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <SkipBack className="w-4 h-4" />
               </button>
@@ -328,7 +328,7 @@ export const MusicPlayerBar: React.FC<MusicPlayerBarProps> = ({
                 type="button"
                 onClick={onTogglePlay}
                 aria-label={isPlaying ? 'Pause music' : 'Play music'}
-                className="w-8 h-8 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] flex items-center justify-center hover:opacity-90 transition-opacity shrink-0"
+                className="vh-control w-8 h-8 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] flex items-center justify-center hover:opacity-90 shrink-0"
               >
                 {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
               </button>
@@ -337,7 +337,7 @@ export const MusicPlayerBar: React.FC<MusicPlayerBarProps> = ({
                 type="button"
                 onClick={onNext}
                 aria-label="Next track"
-                className="p-1.5 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                className="vh-control p-1.5 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <SkipForward className="w-4 h-4" />
               </button>
@@ -347,7 +347,7 @@ export const MusicPlayerBar: React.FC<MusicPlayerBarProps> = ({
                 onClick={onToggleRepeat}
                 aria-label="Toggle repeat track"
                 aria-pressed={repeatOne}
-                className={`hidden md:inline-flex p-1.5 rounded-md transition-colors ${
+                className={`vh-control hidden md:inline-flex p-1.5 rounded-md ${
                   repeatOne
                     ? 'text-[var(--accent)]'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -389,7 +389,7 @@ export const MusicPlayerBar: React.FC<MusicPlayerBarProps> = ({
                 type="button"
                 onClick={() => setMuted((m) => !m)}
                 aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-                className="hidden sm:inline-flex p-1.5 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                className="vh-control hidden sm:inline-flex p-1.5 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 {muted || volume === 0 ? (
                   <VolumeX className="w-4 h-4" />
@@ -414,7 +414,7 @@ export const MusicPlayerBar: React.FC<MusicPlayerBarProps> = ({
                 type="button"
                 onClick={onClosePlayer}
                 aria-label="Close music bar"
-                className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                className="vh-control p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 <X className="w-4 h-4" />
               </button>

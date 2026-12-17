@@ -2,18 +2,24 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #070A14;
-  --bg-surface: #0D1224;
-  --bg-surface-hover: #131A33;
-  --bg-elevated: #121932;
-  --border-subtle: rgba(148, 163, 224, 0.13);
-  --border-strong: rgba(148, 163, 224, 0.25);
-  --text-primary: #F3F6FF;
-  --text-secondary: #9AA7C7;
-  --text-muted: #6A7799;
-  --accent: #818CF8;
+  --bg-canvas: #0B0E14;
+  --bg-surface: rgba(18, 23, 34, 0.76);
+  --bg-surface-solid: #121722;
+  --bg-surface-hover: #181F2E;
+  --bg-elevated: #171E2B;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --text-primary: #F4F6FA;
+  --text-secondary: #9CA6B8;
+  --text-muted: #6C7689;
+  --accent: #F59E0B;
   --accent-contrast: #070A14;
-  --accent-soft: rgba(129, 140, 248, 0.16);
+  --accent-soft: rgba(245, 158, 11, 0.16);
+  --accent-glow: rgba(245, 158, 11, 0.28);
+  --radius-card: 14px;
+  --radius-control: 9px;
+  --surface-blur: 14px;
+  --motion-duration: 260ms;
 }
 
 @layer base {
@@ -34,6 +40,19 @@
     font-family: 'Outfit', system-ui, -apple-system, sans-serif;
   }
 
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="switch"]:not(:disabled),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
+
   .font-mono-num {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     font-variant-numeric: tabular-nums;
@@ -42,6 +61,147 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes vhFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vhDockDrop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes vhMenuPop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes vhAuroraDrift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(2%, -1.5%, 0) scale(1.04);
+  }
+}
+
+.vh-surface-card {
+  border-radius: var(--radius-card);
+  backdrop-filter: blur(var(--surface-blur));
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 220ms ease;
+}
+
+.vh-surface-card-interactive:hover {
+  transform: translate3d(0, -3px, 0);
+  box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--accent-soft);
+}
+
+.vh-control {
+  border-radius: var(--radius-control);
+  transition:
+    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    opacity 160ms ease;
+}
+
+.vh-control:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.vh-view-enter {
+  animation: vhFadeSlideUp var(--motion-duration) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.vh-card-stagger {
+  animation: vhFadeSlideUp var(--motion-duration) cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(min(var(--stagger, 0), 12) * 24ms);
+}
+
+.vh-dock-enter {
+  animation: vhDockDrop 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.vh-menu-pop {
+  animation: vhMenuPop 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.vh-backdrop-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+html[data-backdrop-style="aurora"] .vh-backdrop-layer::before {
+  content: "";
+  position: absolute;
+  inset: -12% -8% auto -8%;
+  height: 520px;
+  background:
+    radial-gradient(ellipse 52% 65% at 22% 18%, var(--accent-soft), transparent 72%),
+    radial-gradient(ellipse 46% 60% at 82% 8%, rgba(148, 163, 224, 0.08), transparent 70%);
+  animation: vhAuroraDrift 18s ease-in-out infinite;
+}
+
+html[data-backdrop-style="spotlight"] .vh-backdrop-layer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle 580px at 50% 180px, var(--accent-soft), transparent 72%);
+}
+
+html[data-backdrop-style="grid"] .vh-backdrop-layer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 85% 65% at 50% 15%, black 15%, transparent 80%);
+}
+
+html[data-backdrop-style="clean"] .vh-backdrop-layer::before {
+  content: none;
+}
+
+html[data-animation-speed="minimal"] .vh-view-enter,
+html[data-animation-speed="minimal"] .vh-card-stagger,
+html[data-animation-speed="minimal"] .vh-dock-enter,
+html[data-animation-speed="minimal"] .vh-backdrop-layer::before {
+  animation: none !important;
+}
+
+html[data-animation-speed="minimal"] .vh-surface-card-interactive:hover {
+  transform: none;
 }
 
 html[data-reduce-motion="true"] *,

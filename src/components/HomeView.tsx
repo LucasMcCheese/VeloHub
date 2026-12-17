@@ -1,21 +1,22 @@
-import React, { useState } from 'react';
-import { ArrowRight, Film, Heart, Play, Shuffle } from 'lucide-react';
-import { CardDensity, GameItem, Genre, MovieItem, PlayerProgress } from '../types';
+import React, { useMemo, useState } from 'react';
+import { ArrowRight, Disc3, Headphones, Pause, Play, Radio, Shuffle } from 'lucide-react';
+import { CardDensity, GameItem, Genre, MusicTrack, PlayerProgress } from '../types';
+import { ALL_GENRES } from '../data/catalog';
 import { GameCard } from './GameCard';
 import { formatPlaytime, getTotalPlaytime } from '../utils/storage';
 
 interface HomeViewProps {
   catalog: GameItem[];
-  movies: MovieItem[];
-  musicCount: number;
+  tracks: MusicTrack[];
+  currentTrackId: string | null;
+  isMusicPlaying: boolean;
   progress: PlayerProgress;
   cardDensity: CardDensity;
   onPlay: (game: GameItem) => void;
   onToggleFavorite: (gameId: string) => void;
-  onWatchMovie: (movie: MovieItem) => void;
-  onToggleFavoriteMovie: (movieId: string) => void;
+  onPlayTrack: (track: MusicTrack) => void;
   onBrowseCatalog: (genre?: Genre | 'All') => void;
-  onBrowseMovies: () => void;
+  onBrowseMusic: () => void;
 }
 
 const BASE = import.meta.env.BASE_URL;
@@ -50,46 +51,75 @@ const SPOTLIGHT_COLLECTIONS: {
   },
 ];
 
+const HOME_GENRE_FILTERS: (Genre | 'All')[] = [
+  'All',
+  'Action',
+  'Platformer',
+  'Shooter',
+  'Racing',
+  'Puzzle',
+  'Strategy',
+  'Horror',
+];
+
 export const HomeView: React.FC<HomeViewProps> = ({
   catalog,
-  movies,
-  musicCount,
+  tracks,
+  currentTrackId,
+  isMusicPlaying,
   progress,
   cardDensity,
   onPlay,
   onToggleFavorite,
-  onWatchMovie,
-  onToggleFavoriteMovie,
+  onPlayTrack,
   onBrowseCatalog,
-  onBrowseMovies,
+  onBrowseMusic,
 }) => {
-  const [failedPosters, setFailedPosters] = useState<Record<string, boolean>>({});
+  const [shelfGenre, setShelfGenre] = useState<Genre | 'All'>('All');
 
   const heroGame =
     catalog.find((g) => g.title.toLowerCase() === 'slope') ??
     catalog[0];
 
-  const recentGames = progress.recentIds
-    .map((id) => catalog.find((g) => g.id === id))
-    .filter((g): g is GameItem => Boolean(g))
-    .slice(0, cardDensity === 'compact' ? 5 : 4);
+  const recentGames = useMemo(
+    () =>
+      progress.recentIds
+        .map((id) => catalog.find((g) => g.id === id))
+        .filter((g): g is GameItem => Boolean(g))
+        .slice(0, cardDensity === 'compact' ? 5 : 4),
+    [progress.recentIds, catalog, cardDensity]
+  );
 
-  const starterShelf =
-    recentGames.length > 0
-      ? recentGames
-      : catalog.slice(0, cardDensity === 'compact' ? 10 : 8);
+  const lastPlayedGame = recentGames[0] && recentGames[0].id !== heroGame?.id ? recentGames[0] : null;
 
-  const recentMovieItems = (progress.recentMovieIds ?? [])
-    .map((id) => movies.find((m) => m.id === id))
-    .filter((m): m is MovieItem => Boolean(m))
-    .slice(0, cardDensity === 'compact' ? 5 : 4);
+  const genreShelfGames = useMemo(() => {
+    const limit = cardDensity === 'compact' ? 10 : 8;
+    if (shelfGenre === 'All') {
+      return catalog.slice(0, limit);
+    }
+    return catalog.filter((g) => g.genre === shelfGenre).slice(0, limit);
+  }, [catalog, shelfGenre, cardDensity]);
 
-  const movieShelf =
-    recentMovieItems.length > 0
-      ? recentMovieItems
-      : movies.slice(0, cardDensity === 'compact' ? 5 : 4);
+  const genreCounts = useMemo(() => {
+    const counts: Record<string, number> = { All: catalog.length };
+    for (const g of ALL_GENRES) counts[g] = 0;
+    for (const game of catalog) {
+      counts[game.genre] = (counts[game.genre] ?? 0) + 1;
+    }
+    return counts;
+  }, [catalog]);
 
-  const favMovies = progress.favoriteMovies ?? [];
+  const quickAudioPicks = useMemo(() => {
+    const ncs = tracks.find((t) => t.category === 'NCS' && /on & on/i.test(t.title)) ?? tracks.find((t) => t.category === 'NCS');
+    const radio = tracks.find((t) => t.category === 'Live Radio');
+    const lofi = tracks.find((t) => t.category === 'Lofi & Focus');
+    return [
+      ncs ? { track: ncs, label: 'NCS Hit', icon: 'disc' as const } : null,
+      radio ? { track: radio, label: '24/7 Radio', icon: 'radio' as const } : null,
+      lofi ? { track: lofi, label: 'Focus Stream', icon: 'headphones' as const } : null,
+    ].filter((x): x is NonNullable<typeof x> => Boolean(x));
+  }, [tracks]);
+
   const totalTime = getTotalPlaytime(progress);
 
   const gameGridClass =
@@ -105,11 +135,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
   return (
     <div className="space-y-11">
       {/* Hero Spotlight */}
-      <section className="grid lg:grid-cols-12 gap-0 items-stretch rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden">
+      <section className="vh-surface-card grid lg:grid-cols-12 gap-0 items-stretch border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden shadow-lg shadow-black/20">
         <div className="lg:col-span-7 p-7 sm:p-10 flex flex-col justify-between gap-6">
           <div className="space-y-4">
             <p className="text-xs font-medium text-[var(--text-muted)] font-mono-num">
-              {catalog.length.toLocaleString()} games · {movies.length.toLocaleString()} movies · {musicCount.toLocaleString()} tracks · {formatPlaytime(totalTime)} logged
+              {catalog.length.toLocaleString()} games · {tracks.length.toLocaleString()} tracks · {formatPlaytime(totalTime)} logged
             </p>
             <h1
               className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-[var(--text-primary)] leading-[1.08]"
@@ -118,8 +148,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
               Quiet focus. Instant media.
             </h1>
             <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-xl leading-relaxed">
-              Launch over {catalog.length.toLocaleString()} unblocked web games, stream full-length
-              movies, play curated music, and sync your library across devices.
+              Launch over {catalog.length.toLocaleString()} unblocked web games, play curated
+              music, and sync your library across devices.
             </p>
           </div>
 
@@ -129,32 +159,34 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 type="button"
                 onClick={() => onPlay(heroGame)}
                 data-start="true"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90 transition-opacity whitespace-nowrap"
+                className="vh-control inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90 whitespace-nowrap shadow-md"
               >
-                <Play className="w-4 h-4" />
+                <Play className="w-4 h-4" fill="currentColor" />
                 Play {heroGame.title}
+              </button>
+            )}
+            {lastPlayedGame && (
+              <button
+                type="button"
+                onClick={() => onPlay(lastPlayedGame)}
+                className="vh-control inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--accent)] hover:bg-[var(--bg-surface-hover)] whitespace-nowrap"
+              >
+                <Play className="w-3.5 h-3.5 text-[var(--accent)]" />
+                Resume {lastPlayedGame.title}
               </button>
             )}
             <button
               type="button"
               onClick={() => onBrowseCatalog('All')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors whitespace-nowrap"
+              className="vh-control inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] whitespace-nowrap"
             >
               Games
               <ArrowRight className="w-4 h-4" />
             </button>
             <button
               type="button"
-              onClick={onBrowseMovies}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors whitespace-nowrap"
-            >
-              <Film className="w-4 h-4 text-[var(--accent)]" />
-              Movies
-            </button>
-            <button
-              type="button"
               onClick={launchRandom}
-              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap"
+              className="vh-control inline-flex items-center gap-2 px-3.5 py-2.5 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] whitespace-nowrap"
             >
               <Shuffle className="w-4 h-4" />
               Surprise Me
@@ -162,39 +194,121 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </div>
         </div>
 
-        <div className="lg:col-span-5 min-h-[220px] lg:min-h-[320px] bg-[#070A14] relative">
+        <div className="group lg:col-span-5 min-h-[220px] lg:min-h-[320px] bg-[#070A14] relative overflow-hidden">
           <img
             src={`${BASE}src/assets/images/hero_vertex_spotlight_1796958011853.jpg`}
             alt="Minimalist matte dark architectural geometric blocks with warm rim light"
             referrerPolicy="no-referrer"
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
           />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(circle at 80% 25%, var(--accent-soft), transparent 62%), linear-gradient(to top, rgba(7,10,20,0.72) 0%, transparent 45%)',
+            }}
+          />
+          {heroGame && (
+            <button
+              type="button"
+              onClick={() => onPlay(heroGame)}
+              className="vh-control absolute bottom-4 right-4 inline-flex items-center gap-2 px-3.5 py-2 bg-[#070A14]/85 backdrop-blur-md border border-white/15 text-xs font-medium text-white hover:border-[var(--accent)]"
+            >
+              <Play className="w-3.5 h-3.5 text-[var(--accent)]" fill="currentColor" />
+              Featured: {heroGame.title}
+            </button>
+          )}
         </div>
       </section>
 
-      {/* Continue Playing / Popular Games */}
+      {/* Continue Playing (shown when user has history) */}
+      {recentGames.length > 0 && (
+        <section className="space-y-4">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="font-display text-xl font-semibold text-[var(--text-primary)]">
+              Continue Playing
+            </h2>
+            <button
+              type="button"
+              onClick={() => onBrowseCatalog('All')}
+              className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors whitespace-nowrap"
+            >
+              View all {catalog.length.toLocaleString()}
+            </button>
+          </div>
+
+          <div className={gameGridClass}>
+            {recentGames.map((game, idx) => (
+              <GameCard
+                key={game.id}
+                game={game}
+                isFavorite={progress.favorites.includes(game.id)}
+                playtimeSeconds={progress.playtimeByGame[game.id] ?? 0}
+                cardDensity={cardDensity}
+                staggerIndex={idx}
+                onPlay={onPlay}
+                onToggleFavorite={onToggleFavorite}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Popular Games with Quick Genre Filter */}
       <section className="space-y-4">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="font-display text-xl font-semibold text-[var(--text-primary)]">
-            {recentGames.length > 0 ? 'Continue Playing' : 'Popular Games'}
-          </h2>
-          <button
-            type="button"
-            onClick={() => onBrowseCatalog('All')}
-            className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors whitespace-nowrap"
-          >
-            View all {catalog.length.toLocaleString()}
-          </button>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="font-display text-xl font-semibold text-[var(--text-primary)]">
+              Popular Right Now
+            </h2>
+            <button
+              type="button"
+              onClick={() => onBrowseCatalog(shelfGenre)}
+              className="sm:hidden text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors whitespace-nowrap"
+            >
+              View all
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            {HOME_GENRE_FILTERS.map((g) => {
+              const active = shelfGenre === g;
+              return (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => setShelfGenre(g)}
+                  className={`vh-control px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 ${
+                    active
+                      ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-semibold'
+                      : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                  }`}
+                >
+                  {g}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => onBrowseCatalog(shelfGenre)}
+              className="hidden sm:inline-flex items-center gap-1 pl-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors whitespace-nowrap shrink-0"
+            >
+              All {shelfGenre === 'All' ? catalog.length.toLocaleString() : `${shelfGenre} (${(genreCounts[shelfGenre] ?? 0).toLocaleString()})`}
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
-        <div className={gameGridClass}>
-          {starterShelf.map((game) => (
+        <div key={shelfGenre} className={gameGridClass}>
+          {genreShelfGames.map((game, idx) => (
             <GameCard
               key={game.id}
               game={game}
               isFavorite={progress.favorites.includes(game.id)}
               playtimeSeconds={progress.playtimeByGame[game.id] ?? 0}
               cardDensity={cardDensity}
+              staggerIndex={idx}
               onPlay={onPlay}
               onToggleFavorite={onToggleFavorite}
             />
@@ -202,94 +316,62 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       </section>
 
-      {/* Cinema & Featured Movies */}
-      {movieShelf.length > 0 && (
+      {/* Focus Audio Quick-Launch Strip */}
+      {quickAudioPicks.length > 0 && (
         <section className="space-y-4">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className="font-display text-xl font-semibold text-[var(--text-primary)]">
-              {recentMovieItems.length > 0 ? 'Resume Watching' : 'Featured Movies'}
+              Background Soundtrack
             </h2>
             <button
               type="button"
-              onClick={onBrowseMovies}
+              onClick={onBrowseMusic}
               className="text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] transition-colors whitespace-nowrap"
             >
-              Browse {movies.length.toLocaleString()} movies
+              Open {tracks.length.toLocaleString()} tracks
             </button>
           </div>
 
-          <div className={gameGridClass}>
-            {movieShelf.map((movie) => {
-              const isFav = favMovies.includes(movie.id);
-              const showPoster = Boolean(movie.posterUrl) && !failedPosters[movie.id];
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {quickAudioPicks.map(({ track, label, icon }, idx) => {
+              const active = currentTrackId === track.id;
               return (
-                <article
-                  key={movie.id}
-                  className={`group flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-all duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)] hover:-translate-y-0.5 ${
-                    cardDensity === 'compact' ? 'p-2.5' : 'p-3.5'
+                <button
+                  key={track.id}
+                  type="button"
+                  onClick={() => onPlayTrack(track)}
+                  style={{ '--stagger': idx } as React.CSSProperties}
+                  className={`vh-surface-card vh-surface-card-interactive vh-card-stagger text-left p-4 border flex items-center justify-between gap-4 ${
+                    active
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)]'
                   }`}
                 >
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => onWatchMovie(movie)}
-                      className="w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-lg"
-                    >
-                      <div className="relative w-full aspect-[16/10] rounded-lg overflow-hidden bg-[#070A14] border border-white/5">
-                        {showPoster ? (
-                          <img
-                            src={movie.posterUrl}
-                            alt={`${movie.title} poster`}
-                            loading="lazy"
-                            referrerPolicy="no-referrer"
-                            onError={() =>
-                              setFailedPosters((prev) => ({ ...prev, [movie.id]: true }))
-                            }
-                            className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-[var(--bg-elevated)]">
-                            <Film className="w-5 h-5 text-[var(--accent)]" />
-                          </div>
-                        )}
-                      </div>
-                      <h3 className="mt-3 text-[15px] font-semibold text-[var(--text-primary)] leading-snug line-clamp-1 group-hover:text-[var(--accent)] transition-colors">
-                        {movie.title}
-                      </h3>
-                    </button>
-                    <p className="mt-1 text-xs text-[var(--text-muted)] font-mono-num truncate">
-                      {movie.year} · {movie.genre} · {movie.runtimeMinutes}m
-                    </p>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-mono-num text-[var(--text-muted)]">{label}</p>
+                    <h3 className="mt-0.5 text-sm font-semibold text-[var(--text-primary)] truncate">
+                      {track.title}
+                    </h3>
+                    <p className="text-xs text-[var(--text-secondary)] truncate">{track.artist}</p>
                   </div>
-
-                  <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onWatchMovie(movie)}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors whitespace-nowrap"
-                    >
-                      <Play className="w-3.5 h-3.5" />
-                      Watch Now
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onToggleFavoriteMovie(movie.id)}
-                      aria-label={
-                        isFav
-                          ? `Remove ${movie.title} from favorite movies`
-                          : `Add ${movie.title} to favorite movies`
-                      }
-                      aria-pressed={isFav}
-                      className={`p-1.5 rounded-md transition-colors ${
-                        isFav
-                          ? 'text-[var(--accent)] bg-[var(--accent-soft)]'
-                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      <Heart className="w-4 h-4" fill={isFav ? 'currentColor' : 'none'} />
-                    </button>
-                  </div>
-                </article>
+                  <span
+                    className={`w-9 h-9 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                      active && isMusicPlaying
+                        ? 'bg-[var(--accent)] border-transparent text-[var(--accent-contrast)]'
+                        : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--accent)]'
+                    }`}
+                  >
+                    {active && isMusicPlaying ? (
+                      <Pause className="w-4 h-4" />
+                    ) : icon === 'radio' ? (
+                      <Radio className="w-4 h-4" />
+                    ) : icon === 'headphones' ? (
+                      <Headphones className="w-4 h-4" />
+                    ) : (
+                      <Disc3 className="w-4 h-4" />
+                    )}
+                  </span>
+                </button>
               );
             })}
           </div>
@@ -302,25 +384,35 @@ export const HomeView: React.FC<HomeViewProps> = ({
           Featured Game Collections
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {SPOTLIGHT_COLLECTIONS.map((col) => (
+          {SPOTLIGHT_COLLECTIONS.map((col, idx) => (
             <button
               key={col.genre}
               type="button"
               onClick={() => onBrowseCatalog(col.genre)}
-              className="group text-left rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden hover:border-[var(--border-strong)] transition-all duration-150 hover:-translate-y-0.5"
+              style={{ '--stagger': idx } as React.CSSProperties}
+              className="vh-surface-card vh-surface-card-interactive vh-card-stagger group text-left border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden hover:border-[var(--border-strong)]"
             >
-              <div className="h-44 w-full bg-[#070A14] overflow-hidden">
+              <div className="relative h-44 w-full bg-[#070A14] overflow-hidden">
                 <img
                   src={col.image}
                   alt={col.alt}
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+                  className="w-full h-full object-cover group-hover:scale-[1.05] transition-transform duration-300 ease-out"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"
                 />
               </div>
               <div className="p-4 space-y-1">
-                <h3 className="text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
-                  {col.title}
-                </h3>
+                <div className="flex items-baseline justify-between gap-2">
+                  <h3 className="text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
+                    {col.title}
+                  </h3>
+                  <span className="text-xs font-mono-num text-[var(--text-muted)] shrink-0">
+                    {(genreCounts[col.genre] ?? 0).toLocaleString()}
+                  </span>
+                </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                   {col.subtitle}
                 </p>

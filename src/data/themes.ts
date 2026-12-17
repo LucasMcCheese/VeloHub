@@ -1,4 +1,10 @@
-import { ThemeId } from '../types';
+import {
+  AnimationSpeed,
+  BackdropStyle,
+  CornerStyle,
+  SurfaceStyle,
+  ThemeId,
+} from '../types';
 
 export interface DarkThemeDefinition {
   id: ThemeId;
@@ -86,6 +92,48 @@ export const DARK_THEMES: Record<ThemeId, DarkThemeDefinition> = {
     textSecondary: '#B3AAA0',
     textMuted: '#7F776E',
   },
+  abyss: {
+    id: 'abyss',
+    name: 'Abyss',
+    description: 'Deep oceanic trench black with crisp steel-blue framing',
+    canvas: '#04080F',
+    surface: '#09111E',
+    surfaceHover: '#0E192D',
+    elevated: '#0D1729',
+    borderSubtle: 'rgba(125, 179, 240, 0.12)',
+    borderStrong: 'rgba(125, 179, 240, 0.24)',
+    textPrimary: '#F0F6FF',
+    textSecondary: '#8CA3C4',
+    textMuted: '#5C7294',
+  },
+  carbon: {
+    id: 'carbon',
+    name: 'Carbon',
+    description: 'Tactile dark graphite tones with matte studio contrast',
+    canvas: '#0C0D10',
+    surface: '#14161B',
+    surfaceHover: '#1C1F26',
+    elevated: '#1A1D24',
+    borderSubtle: 'rgba(255, 255, 255, 0.08)',
+    borderStrong: 'rgba(255, 255, 255, 0.17)',
+    textPrimary: '#F5F6F8',
+    textSecondary: '#A3A8B4',
+    textMuted: '#6D7380',
+  },
+  dusk: {
+    id: 'dusk',
+    name: 'Dusk',
+    description: 'Muted twilight indigo surfaces balanced for night sessions',
+    canvas: '#0D0B14',
+    surface: '#151223',
+    surfaceHover: '#1E1A31',
+    elevated: '#1B172D',
+    borderSubtle: 'rgba(196, 181, 253, 0.12)',
+    borderStrong: 'rgba(196, 181, 253, 0.24)',
+    textPrimary: '#F6F4FF',
+    textSecondary: '#ABA3C8',
+    textMuted: '#756D94',
+  },
 };
 
 export interface AccentSwatch {
@@ -102,6 +150,8 @@ export const ACCENT_SWATCHES: AccentSwatch[] = [
   { id: 'crimson', name: 'Crimson', hex: '#EF4444' },
   { id: 'violet', name: 'Violet', hex: '#8B5CF6' },
   { id: 'cyan', name: 'Glacier', hex: '#06B6D4' },
+  { id: 'coral', name: 'Coral', hex: '#FB7185' },
+  { id: 'lime', name: 'Volt', hex: '#84CC16' },
 ];
 
 function getRelativeLuminance(hex: string): number {
@@ -123,18 +173,51 @@ export function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-export function applyThemeToDocument(themeId: ThemeId, accentHex: string): void {
+export interface VisualCustomizationOptions {
+  surfaceStyle?: SurfaceStyle;
+  cornerStyle?: CornerStyle;
+  backdropStyle?: BackdropStyle;
+  animationSpeed?: AnimationSpeed;
+}
+
+export function applyThemeToDocument(
+  themeId: ThemeId,
+  accentHex: string,
+  options: VisualCustomizationOptions = {}
+): void {
   if (typeof document === 'undefined') return;
-  const theme = DARK_THEMES[themeId] ?? DARK_THEMES.velodock;
-  const validHex = /^#[0-9a-fA-F]{6}$/.test(accentHex) ? accentHex : '#818CF8';
+  const theme = DARK_THEMES[themeId] ?? DARK_THEMES.midnight;
+  const validHex = /^#[0-9a-fA-F]{6}$/.test(accentHex) ? accentHex : '#F59E0B';
   const contrastText = getRelativeLuminance(validHex) > 0.42 ? '#070A14' : '#FFFFFF';
   const root = document.documentElement;
 
+  const surfaceStyle = options.surfaceStyle ?? 'glass';
+  const cornerStyle = options.cornerStyle ?? 'rounded';
+  const backdropStyle = options.backdropStyle ?? 'grid';
+  const animationSpeed = options.animationSpeed ?? 'smooth';
+
+  const cardRadius = cornerStyle === 'sharp' ? '8px' : cornerStyle === 'soft' ? '20px' : '14px';
+  const controlRadius = cornerStyle === 'sharp' ? '6px' : cornerStyle === 'soft' ? '12px' : '9px';
+
+  const surfaceResolved =
+    surfaceStyle === 'glass'
+      ? hexToRgba(theme.surface, 0.76)
+      : surfaceStyle === 'crisp'
+        ? theme.canvas
+        : theme.surface;
+
+  const borderSubtleResolved =
+    surfaceStyle === 'crisp' ? theme.borderStrong : theme.borderSubtle;
+
+  const animDuration =
+    animationSpeed === 'snappy' ? '150ms' : animationSpeed === 'minimal' ? '90ms' : '260ms';
+
   root.style.setProperty('--bg-canvas', theme.canvas);
-  root.style.setProperty('--bg-surface', theme.surface);
+  root.style.setProperty('--bg-surface', surfaceResolved);
+  root.style.setProperty('--bg-surface-solid', theme.surface);
   root.style.setProperty('--bg-surface-hover', theme.surfaceHover);
   root.style.setProperty('--bg-elevated', theme.elevated);
-  root.style.setProperty('--border-subtle', theme.borderSubtle);
+  root.style.setProperty('--border-subtle', borderSubtleResolved);
   root.style.setProperty('--border-strong', theme.borderStrong);
   root.style.setProperty('--text-primary', theme.textPrimary);
   root.style.setProperty('--text-secondary', theme.textSecondary);
@@ -142,4 +225,14 @@ export function applyThemeToDocument(themeId: ThemeId, accentHex: string): void 
   root.style.setProperty('--accent', validHex);
   root.style.setProperty('--accent-contrast', contrastText);
   root.style.setProperty('--accent-soft', hexToRgba(validHex, 0.16));
+  root.style.setProperty('--accent-glow', hexToRgba(validHex, 0.28));
+  root.style.setProperty('--radius-card', cardRadius);
+  root.style.setProperty('--radius-control', controlRadius);
+  root.style.setProperty('--surface-blur', surfaceStyle === 'glass' ? '14px' : '0px');
+  root.style.setProperty('--motion-duration', animDuration);
+
+  root.dataset.surfaceStyle = surfaceStyle;
+  root.dataset.cornerStyle = cornerStyle;
+  root.dataset.backdropStyle = backdropStyle;
+  root.dataset.animationSpeed = animationSpeed;
 }

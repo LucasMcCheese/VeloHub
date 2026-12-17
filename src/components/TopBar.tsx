@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Bookmark,
-  Film,
   Gamepad2,
   Home,
   LayoutGrid,
@@ -18,7 +17,7 @@ import {
 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { getUserAvatar, getUserDisplayName } from '../utils/supabase';
-import { GameItem, HubView, MovieItem, MusicTrack } from '../types';
+import { GameItem, HubView, MusicTrack } from '../types';
 
 interface TopBarProps {
   activeView: HubView;
@@ -29,7 +28,6 @@ interface TopBarProps {
   user: User | null;
   authLoading: boolean;
   games: GameItem[];
-  movies: MovieItem[];
   tracks: MusicTrack[];
   onBack: () => void;
   onForward: () => void;
@@ -37,7 +35,6 @@ interface TopBarProps {
   onToggleDock: () => void;
   onNavigate: (view: HubView) => void;
   onQuickPlayGame: (game: GameItem) => void;
-  onQuickWatchMovie: (movie: MovieItem) => void;
   onQuickPlayTrack: (track: MusicTrack) => void;
   onSignIn: () => void;
   onSignOut: () => void;
@@ -51,7 +48,6 @@ const DOCK_ITEMS: {
 }[] = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'catalog', label: 'Games', icon: Gamepad2 },
-  { id: 'movies', label: 'Movies', icon: Film },
   { id: 'music', label: 'Music', icon: Music2 },
   { id: 'library', label: 'Library', icon: Bookmark },
   { id: 'settings', label: 'Settings', icon: Settings },
@@ -66,7 +62,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   user,
   authLoading,
   games,
-  movies,
   tracks,
   onBack,
   onForward,
@@ -74,7 +69,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   onToggleDock,
   onNavigate,
   onQuickPlayGame,
-  onQuickWatchMovie,
   onQuickPlayTrack,
   onSignIn,
   onSignOut,
@@ -115,20 +109,17 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   const quickResults = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return { games: [], movies: [], tracks: [] };
+    if (!q) return { games: [], tracks: [] };
     return {
-      games: games.filter((g) => g.title.toLowerCase().includes(q)).slice(0, 4),
-      movies: movies.filter((m) => m.title.toLowerCase().includes(q)).slice(0, 3),
+      games: games.filter((g) => g.title.toLowerCase().includes(q)).slice(0, 5),
       tracks: tracks
         .filter((t) => t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q))
-        .slice(0, 3),
+        .slice(0, 4),
     };
-  }, [query, games, movies, tracks]);
+  }, [query, games, tracks]);
 
   const hasQuickResults =
-    quickResults.games.length > 0 ||
-    quickResults.movies.length > 0 ||
-    quickResults.tracks.length > 0;
+    quickResults.games.length > 0 || quickResults.tracks.length > 0;
 
   const activeDockLabel = DOCK_ITEMS.find((d) => d.id === activeView)?.label ?? 'Home';
   const ActiveTabIcon = DOCK_ITEMS.find((d) => d.id === activeView)?.icon ?? Home;
@@ -137,7 +128,7 @@ export const TopBar: React.FC<TopBarProps> = ({
     <header className="sticky top-0 z-30 pt-2.5 px-3 sm:px-6 bg-[var(--bg-canvas)]/90 backdrop-blur-md">
       <div className="max-w-[1280px] mx-auto space-y-2">
         {/* Browser-Dock Command Bar */}
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 sm:px-4 h-12 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="vh-surface-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 sm:px-4 h-12 flex items-center justify-between gap-2 sm:gap-4 shadow-sm">
           {/* Left: History + Brand + Active Tab */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <div className="hidden sm:flex items-center gap-0.5 text-[var(--text-secondary)]">
@@ -146,7 +137,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 onClick={onBack}
                 disabled={!canGoBack}
                 aria-label="Navigate back"
-                className="p-1.5 rounded-lg hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] disabled:opacity-30 transition-colors"
+                className="vh-control p-1.5 rounded-lg hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] disabled:opacity-30"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
               </button>
@@ -155,7 +146,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 onClick={onForward}
                 disabled={!canGoForward}
                 aria-label="Navigate forward"
-                className="p-1.5 rounded-lg hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] disabled:opacity-30 transition-colors"
+                className="vh-control p-1.5 rounded-lg hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] disabled:opacity-30"
               >
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -163,7 +154,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 type="button"
                 onClick={onRefresh}
                 aria-label="Refresh stage"
-                className="p-1.5 rounded-lg hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] transition-colors"
+                className="vh-control p-1.5 rounded-lg hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]"
               >
                 <RotateCw className="w-3.5 h-3.5" />
               </button>
@@ -174,7 +165,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('home')}
-              className="font-display text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0 px-1.5 py-1 rounded-lg hover:text-[var(--accent)] transition-colors"
+              className="vh-control font-display text-sm sm:text-base font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0 px-1.5 py-1 rounded-lg hover:text-[var(--accent)]"
             >
               VeloHub
             </button>
@@ -183,7 +174,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               type="button"
               onClick={onToggleDock}
               aria-label="Current tab"
-              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] whitespace-nowrap shrink-0"
+              className="vh-control hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)] whitespace-nowrap shrink-0"
             >
               <ActiveTabIcon className="w-3.5 h-3.5 text-[var(--accent)]" />
               {activeDockLabel}
@@ -205,15 +196,13 @@ export const TopBar: React.FC<TopBarProps> = ({
                 if (e.key === 'Enter' && query.trim()) {
                   if (quickResults.games[0]) {
                     onQuickPlayGame(quickResults.games[0]);
-                  } else if (quickResults.movies[0]) {
-                    onQuickWatchMovie(quickResults.movies[0]);
                   } else if (quickResults.tracks[0]) {
                     onQuickPlayTrack(quickResults.tracks[0]);
                   }
                   setSearchFocused(false);
                 }
               }}
-              placeholder="Search games, movies, music..."
+              placeholder="Search games, music..."
               aria-label="Global hub search"
               className="w-full h-8 pl-8 pr-7 rounded-xl text-xs bg-[var(--bg-canvas)]/70 border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
             />
@@ -222,17 +211,17 @@ export const TopBar: React.FC<TopBarProps> = ({
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Clear global search"
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                className="vh-control absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
 
             {searchFocused && query.trim() && (
-              <div className="absolute left-0 right-0 top-10 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl p-2 z-50 max-h-80 overflow-y-auto space-y-2">
+              <div className="vh-menu-pop absolute left-0 right-0 top-10 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface-solid)] shadow-2xl p-2 z-50 max-h-80 overflow-y-auto space-y-2">
                 {!hasQuickResults ? (
                   <p className="px-3 py-3 text-xs text-[var(--text-muted)]">
-                    No matching games, movies, or tracks for "{query}".
+                    No matching games or tracks for "{query}".
                   </p>
                 ) : (
                   <>
@@ -250,33 +239,10 @@ export const TopBar: React.FC<TopBarProps> = ({
                               setSearchFocused(false);
                               setQuery('');
                             }}
-                            className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] flex items-center justify-between gap-2"
+                            className="vh-control w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] flex items-center justify-between gap-2"
                           >
                             <span className="truncate font-medium">{g.title}</span>
                             <span className="text-[11px] text-[var(--text-muted)] shrink-0">{g.genre}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-
-                    {quickResults.movies.length > 0 && (
-                      <div>
-                        <p className="px-2.5 py-1 text-[11px] font-medium text-[var(--text-muted)]">
-                          Movies
-                        </p>
-                        {quickResults.movies.map((m) => (
-                          <button
-                            key={m.id}
-                            type="button"
-                            onClick={() => {
-                              onQuickWatchMovie(m);
-                              setSearchFocused(false);
-                              setQuery('');
-                            }}
-                            className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] flex items-center justify-between gap-2"
-                          >
-                            <span className="truncate font-medium">{m.title}</span>
-                            <span className="text-[11px] text-[var(--text-muted)] shrink-0">{m.year}</span>
                           </button>
                         ))}
                       </div>
@@ -318,10 +284,10 @@ export const TopBar: React.FC<TopBarProps> = ({
               aria-label="Toggle app launcher dock"
               aria-expanded={dockOpen}
               title="Go to dock"
-              className={`p-1.5 rounded-lg border transition-colors ${
+              className={`vh-control p-1.5 rounded-lg border ${
                 dockOpen
                   ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
-                  : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)]'
               }`}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
@@ -337,7 +303,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   type="button"
                   onClick={() => setProfileMenuOpen((o) => !o)}
                   aria-label="Account menu"
-                  className="inline-flex items-center gap-2 px-2 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] text-xs text-[var(--text-primary)] whitespace-nowrap shrink-0"
+                  className="vh-control inline-flex items-center gap-2 px-2 py-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)] text-xs text-[var(--text-primary)] whitespace-nowrap shrink-0"
                 >
                   {getUserAvatar(user) ? (
                     <img
@@ -357,7 +323,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 </button>
 
                 {profileMenuOpen && (
-                  <div className="absolute right-0 top-10 w-56 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl p-2 z-50 space-y-1">
+                  <div className="vh-menu-pop absolute right-0 top-10 w-56 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface-solid)] shadow-2xl p-2 z-50 space-y-1">
                     <div className="px-2.5 py-2 border-b border-[var(--border-subtle)]">
                       <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
                         {getUserDisplayName(user)}
@@ -372,7 +338,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                         setProfileMenuOpen(false);
                         onNavigate('settings');
                       }}
-                      className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] flex items-center gap-2"
+                      className="vh-control w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] flex items-center gap-2"
                     >
                       <Settings className="w-3.5 h-3.5" />
                       Account Settings
@@ -383,7 +349,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                         setProfileMenuOpen(false);
                         onSignOut();
                       }}
-                      className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-rose-400 hover:bg-rose-500/10 flex items-center gap-2"
+                      className="vh-control w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-rose-400 hover:bg-rose-500/10 flex items-center gap-2"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       Sign Out
@@ -396,7 +362,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 type="button"
                 disabled={authLoading}
                 onClick={onSignIn}
-                className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-50 whitespace-nowrap shrink-0"
+                className="vh-control inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-50 whitespace-nowrap shrink-0"
               >
                 <LogIn className="w-3.5 h-3.5 text-[var(--accent)]" />
                 <span className="hidden sm:inline">Sign In</span>
@@ -406,7 +372,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={onTriggerPanic}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+              className="vh-control inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90 whitespace-nowrap shrink-0"
             >
               <Shield className="w-3.5 h-3.5 sm:hidden" />
               <span className="hidden sm:inline">Study Mode</span>
@@ -418,7 +384,7 @@ export const TopBar: React.FC<TopBarProps> = ({
         {dockOpen && (
           <nav
             aria-label="Quick app launcher"
-            className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3"
+            className="vh-surface-card vh-dock-enter border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 shadow-lg shadow-black/25"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <span className="text-xs font-semibold text-[var(--text-muted)] whitespace-nowrap shrink-0">
@@ -426,7 +392,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               </span>
 
               <div className="flex items-center justify-start sm:justify-center gap-3 sm:gap-5 overflow-x-auto pb-0.5 flex-1">
-                {DOCK_ITEMS.map((item) => {
+                {DOCK_ITEMS.map((item, idx) => {
                   const Icon = item.icon;
                   const active = activeView === item.id;
                   return (
@@ -435,10 +401,11 @@ export const TopBar: React.FC<TopBarProps> = ({
                       type="button"
                       onClick={() => onNavigate(item.id)}
                       aria-current={active ? 'page' : undefined}
-                      className="group flex flex-col items-center gap-1.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded-xl p-1"
+                      style={{ '--stagger': idx } as React.CSSProperties}
+                      className="vh-control vh-card-stagger group flex flex-col items-center gap-1.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] p-1"
                     >
                       <span
-                        className={`w-11 h-11 rounded-xl border flex items-center justify-center transition-all duration-150 ${
+                        className={`vh-control w-11 h-11 border flex items-center justify-center transition-all duration-150 ${
                           active
                             ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)] shadow-sm'
                             : 'bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)] group-hover:border-[var(--border-strong)] group-hover:text-[var(--text-primary)] group-hover:-translate-y-0.5'

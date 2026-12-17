@@ -8,6 +8,7 @@ interface GameCardProps {
   isFavorite: boolean;
   playtimeSeconds: number;
   cardDensity?: CardDensity;
+  staggerIndex?: number;
   onPlay: (game: GameItem) => void;
   onToggleFavorite: (gameId: string) => void;
 }
@@ -29,6 +30,7 @@ export const GameCard: React.FC<GameCardProps> = ({
   isFavorite,
   playtimeSeconds,
   cardDensity = 'comfortable',
+  staggerIndex = 0,
   onPlay,
   onToggleFavorite,
 }) => {
@@ -54,7 +56,8 @@ export const GameCard: React.FC<GameCardProps> = ({
 
   return (
     <article
-      className={`group flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] transition-all duration-150 hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)] hover:-translate-y-0.5 ${
+      style={{ '--stagger': staggerIndex } as React.CSSProperties}
+      className={`vh-surface-card vh-surface-card-interactive vh-card-stagger group flex flex-col justify-between border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)] ${
         isCompact ? 'p-2.5' : 'p-3.5'
       }`}
     >
@@ -73,13 +76,13 @@ export const GameCard: React.FC<GameCardProps> = ({
                 loading="lazy"
                 referrerPolicy="no-referrer"
                 onError={() => setImgFailed(true)}
-                className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.05]"
               />
             ) : (
               <div
-                className="w-full h-full flex flex-col items-center justify-center gap-1.5"
+                className="w-full h-full flex flex-col items-center justify-center gap-1.5 transition-transform duration-300 ease-out group-hover:scale-[1.04]"
                 style={{
-                  background: `radial-gradient(circle at 25% 20%, ${fallbackColor}22, transparent 60%), #0B1020`,
+                  background: `radial-gradient(circle at 25% 20%, ${fallbackColor}26, transparent 62%), #0B1020`,
                 }}
               >
                 <Gamepad2 className="w-5 h-5" style={{ color: fallbackColor }} />
@@ -88,6 +91,14 @@ export const GameCard: React.FC<GameCardProps> = ({
                 </span>
               </div>
             )}
+
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute bottom-2 right-2 w-8 h-8 rounded-full bg-[var(--accent)] text-[var(--accent-contrast)] shadow-lg flex items-center justify-center opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200"
+            >
+              <Play className="w-3.5 h-3.5 ml-0.5" fill="currentColor" />
+            </span>
           </div>
 
           <div className={`${isCompact ? 'mt-2' : 'mt-3'} flex items-start justify-between gap-2`}>
@@ -114,7 +125,7 @@ export const GameCard: React.FC<GameCardProps> = ({
         <button
           type="button"
           onClick={() => onPlay(game)}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors whitespace-nowrap"
+          className="vh-control inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] whitespace-nowrap"
         >
           <Play className="w-3.5 h-3.5" />
           Play Now
@@ -124,7 +135,7 @@ export const GameCard: React.FC<GameCardProps> = ({
           onClick={() => onToggleFavorite(game.id)}
           aria-label={isFavorite ? `Remove ${game.title} from favorites` : `Add ${game.title} to favorites`}
           aria-pressed={isFavorite}
-          className={`p-1.5 rounded-md transition-colors ${
+          className={`vh-control p-1.5 transition-colors ${
             isFavorite
               ? 'text-[var(--accent)] bg-[var(--accent-soft)]'
               : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'

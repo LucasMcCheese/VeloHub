@@ -105,7 +105,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 type="button"
                 onClick={() => handleSearchChange('')}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                className="vh-control absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -137,7 +137,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               key={g}
               type="button"
               onClick={() => handleGenreChange(g)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              className={`vh-control px-3.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 ${
                 active
                   ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-semibold'
                   : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
@@ -164,21 +164,22 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               setGenre('All');
               setPage(1);
             }}
-            className="px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)]"
+            className="vh-control px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90"
           >
             Reset Filters
           </button>
         </div>
       ) : (
         <>
-          <div className={gridClass} data-testid="catalog-grid">
-            {visibleGames.map((game) => (
+          <div key={`${genre}-${sort}-${safePage}`} className={gridClass} data-testid="catalog-grid">
+            {visibleGames.map((game, idx) => (
               <GameCard
                 key={game.id}
                 game={game}
                 isFavorite={progress.favorites.includes(game.id)}
                 playtimeSeconds={progress.playtimeByGame[game.id] ?? 0}
                 cardDensity={cardDensity}
+                staggerIndex={idx}
                 onPlay={onPlay}
                 onToggleFavorite={onToggleFavorite}
               />
@@ -198,7 +199,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     setPage((p) => Math.max(1, p - 1));
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] disabled:opacity-40 hover:bg-[var(--bg-surface-hover)]"
+                  className="vh-control px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] disabled:opacity-40 hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)]"
                 >
                   Previous
                 </button>
@@ -209,7 +210,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     setPage((p) => Math.min(totalPages, p + 1));
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] disabled:opacity-40 hover:bg-[var(--bg-surface-hover)]"
+                  className="vh-control px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] disabled:opacity-40 hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)]"
                 >
                   Next
                 </button>

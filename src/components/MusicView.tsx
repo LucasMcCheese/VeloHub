@@ -176,7 +176,7 @@ export const MusicView: React.FC<MusicViewProps> = ({
                 type="button"
                 onClick={() => handleSearchChange('')}
                 aria-label="Clear music search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                className="vh-control absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -186,7 +186,7 @@ export const MusicView: React.FC<MusicViewProps> = ({
           <button
             type="button"
             onClick={() => setShowAddForm((s) => !s)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90 transition-opacity whitespace-nowrap"
+            className="vh-control inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90 whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
             Add Audio
@@ -246,7 +246,7 @@ export const MusicView: React.FC<MusicViewProps> = ({
             />
             <button
               type="submit"
-              className="px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90"
+              className="vh-control px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90"
             >
               Add & Play
             </button>
@@ -265,7 +265,7 @@ export const MusicView: React.FC<MusicViewProps> = ({
                 key={track.id}
                 type="button"
                 onClick={() => onPlayTrack(track)}
-                className={`text-left p-4 rounded-xl border transition-colors flex items-center justify-between gap-4 ${
+                className={`vh-surface-card vh-surface-card-interactive text-left p-4 rounded-xl border flex items-center justify-between gap-4 ${
                   active
                     ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)]'
@@ -309,10 +309,10 @@ export const MusicView: React.FC<MusicViewProps> = ({
               key={tab}
               type="button"
               onClick={() => handleCategoryChange(tab)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 font-mono-num ${
+              className={`vh-control px-3.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 font-mono-num ${
                 active
-                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-semibold'
-                  : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
+                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-semibold hover:opacity-90'
+                  : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)]'
               }`}
             >
               {tab} ({count.toLocaleString()})
@@ -366,10 +366,10 @@ export const MusicView: React.FC<MusicViewProps> = ({
                       type="button"
                       onClick={() => onPlayTrack(track)}
                       aria-label={active && isPlaying ? `Pause ${track.title}` : `Play ${track.title}`}
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                      className={`vh-control w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                         active
-                          ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
-                          : 'bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                          ? 'bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90'
+                          : 'bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)]'
                       }`}
                     >
                       {active && isPlaying ? (
@@ -407,10 +407,10 @@ export const MusicView: React.FC<MusicViewProps> = ({
                       onClick={() => onToggleFavoriteTrack(track.id)}
                       aria-label={fav ? `Remove ${track.title} from favorite music` : `Add ${track.title} to favorite music`}
                       aria-pressed={fav}
-                      className={`p-1.5 rounded-md transition-colors ${
+                      className={`vh-control p-1.5 rounded-md ${
                         fav
                           ? 'text-[var(--accent)] bg-[var(--accent-soft)]'
-                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
                       }`}
                     >
                       <Heart className="w-4 h-4" fill={fav ? 'currentColor' : 'none'} />
@@ -434,7 +434,7 @@ export const MusicView: React.FC<MusicViewProps> = ({
                     setPage((p) => Math.max(1, p - 1));
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] disabled:opacity-40 hover:bg-[var(--bg-surface-hover)]"
+                  className="vh-control px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] disabled:opacity-40 hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)]"
                 >
                   Previous
                 </button>
@@ -445,7 +445,7 @@ export const MusicView: React.FC<MusicViewProps> = ({
                     setPage((p) => Math.min(totalPages, p + 1));
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] disabled:opacity-40 hover:bg-[var(--bg-surface-hover)]"
+                  className="vh-control px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] disabled:opacity-40 hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)]"
                 >
                   Next
                 </button>

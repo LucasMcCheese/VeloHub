@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { GameItem, Genre, HubPreferences, HubView, MovieItem, MusicTrack, PlayerProgress } from './types';
+import { GameItem, Genre, HubPreferences, HubView, MusicTrack, PlayerProgress } from './types';
 import { GAME_CATALOG } from './data/catalog';
-import { MOVIE_CATALOG } from './data/movieCatalog';
 import { MUSIC_CATALOG, pickNextTrack } from './data/musicCatalog';
 import { applyThemeToDocument } from './data/themes';
 import { applyTabCloak } from './utils/cloak';
@@ -11,12 +10,10 @@ import {
   loadPreferences,
   loadProgress,
   recordGameLaunch,
-  recordMovieWatch,
   recordPlaytimeSeconds,
   savePreferences,
   saveProgress,
   toggleFavoriteId,
-  toggleFavoriteMovieId,
   toggleFavoriteTrackId,
 } from './utils/storage';
 import {
@@ -32,8 +29,6 @@ import { AuthModal } from './components/AuthModal';
 import { TopBar } from './components/TopBar';
 import { HomeView } from './components/HomeView';
 import { CatalogView } from './components/CatalogView';
-import { MoviesView } from './components/MoviesView';
-import { MovieStage } from './components/MovieStage';
 import { MusicView } from './components/MusicView';
 import { MusicPlayerBar } from './components/MusicPlayerBar';
 import { LibraryView } from './components/LibraryView';
@@ -110,7 +105,9 @@ export default function App() {
   const [preferences, setPreferences] = useState<HubPreferences>(() => loadPreferences());
   const [progress, setProgress] = useState<PlayerProgress>(() => loadProgress());
 
-  const initialView: HubView = preferences.defaultView || 'home';
+  const rawDefaultView = preferences.defaultView as string;
+  const initialView: HubView =
+    rawDefaultView === 'catalog' || rawDefaultView === 'music' ? rawDefaultView : 'home';
   const [history, setHistory] = useState<HubView[]>([initialView]);
   const [historyIdx, setHistoryIdx] = useState(0);
   const activeView = history[historyIdx] ?? 'home';
@@ -124,7 +121,6 @@ export default function App() {
     }
     return null;
   });
-  const [activeMovie, setActiveMovie] = useState<MovieItem | null>(null);
   const [isPanicked, setIsPanicked] = useState(false);
 
   // Supabase Auth & Cloud Sync State
@@ -243,7 +239,12 @@ export default function App() {
 
   // Sync theme, reduced motion, and preferences whenever preferences change
   useEffect(() => {
-    applyThemeToDocument(preferences.themeId, preferences.accentHex);
+    applyThemeToDocument(preferences.themeId, preferences.accentHex, {
+      surfaceStyle: preferences.surfaceStyle,
+      cornerStyle: preferences.cornerStyle,
+      backdropStyle: preferences.backdropStyle,
+      animationSpeed: preferences.animationSpeed,
+    });
     document.documentElement.dataset.reduceMotion = preferences.reduceMotion ? 'true' : 'false';
     savePreferences(preferences);
   }, [preferences]);
@@ -278,7 +279,6 @@ export default function App() {
   const navigateToView = useCallback(
     (view: HubView) => {
       setActiveGame(null);
-      setActiveMovie(null);
       if (!preferences.showQuickDock) {
         setDockOpen(false);
       }
@@ -295,21 +295,19 @@ export default function App() {
   );
 
   const handleBack = useCallback(() => {
-    if (activeGame || activeMovie) {
+    if (activeGame) {
       setActiveGame(null);
-      setActiveMovie(null);
       if (playtimeDirty) void flushCloudSync();
       return;
     }
     if (historyIdx > 0) {
       setHistoryIdx((idx) => Math.max(0, idx - 1));
     }
-  }, [activeGame, activeMovie, historyIdx, playtimeDirty, flushCloudSync]);
+  }, [activeGame, historyIdx, playtimeDirty, flushCloudSync]);
 
   const handleForward = useCallback(() => {
     if (historyIdx < history.length - 1) {
       setActiveGame(null);
-      setActiveMovie(null);
       setHistoryIdx((idx) => Math.min(history.length - 1, idx + 1));
     }
   }, [historyIdx, history.length]);
@@ -327,27 +325,13 @@ export default function App() {
   );
 
   const handlePlayGame = useCallback((game: GameItem) => {
-    setActiveMovie(null);
     setActiveGame(game);
     setProgress((prev) => recordGameLaunch(prev, game.id));
     setImportantSyncTick((t) => t + 1);
   }, []);
 
-  const handleWatchMovie = useCallback((movie: MovieItem) => {
-    setActiveGame(null);
-    setActiveMovie(movie);
-    setIsMusicPlaying(false);
-    setProgress((prev) => recordMovieWatch(prev, movie.id));
-    setImportantSyncTick((t) => t + 1);
-  }, []);
-
   const handleToggleFavorite = useCallback((gameId: string) => {
     setProgress((prev) => toggleFavoriteId(prev, gameId));
-    setImportantSyncTick((t) => t + 1);
-  }, []);
-
-  const handleToggleFavoriteMovie = useCallback((movieId: string) => {
-    setProgress((prev) => toggleFavoriteMovieId(prev, movieId));
     setImportantSyncTick((t) => t + 1);
   }, []);
 
@@ -437,7 +421,8 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+    <div className="relative min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <div className="vh-backdrop-layer" aria-hidden="true" />
       <AuthModal
         isOpen={authModalOpen}
         isLoading={authLoading}
@@ -446,14 +431,13 @@ export default function App() {
       />
       <TopBar
         activeView={activeView}
-        canGoBack={Boolean(activeGame || activeMovie) || historyIdx > 0}
-        canGoForward={!activeGame && !activeMovie && historyIdx < history.length - 1}
+        canGoBack={Boolean(activeGame) || historyIdx > 0}
+        canGoForward={!activeGame && historyIdx < history.length - 1}
         clock24Hour={preferences.clock24Hour}
         dockOpen={dockOpen}
         user={user}
         authLoading={authLoading}
         games={GAME_CATALOG}
-        movies={MOVIE_CATALOG}
         tracks={allTracks}
         onBack={handleBack}
         onForward={handleForward}
@@ -461,7 +445,6 @@ export default function App() {
         onToggleDock={() => setDockOpen((o) => !o)}
         onNavigate={navigateToView}
         onQuickPlayGame={handlePlayGame}
-        onQuickWatchMovie={handleWatchMovie}
         onQuickPlayTrack={handlePlayTrack}
         onSignIn={handleSignIn}
         onSignOut={handleSignOut}
@@ -471,117 +454,110 @@ export default function App() {
         }}
       />
 
-      <main key={refreshNonce} className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 py-8">
+      <main key={refreshNonce} className="relative z-10 flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 py-8">
         {activeGame ? (
-          <PlayStage
-            game={activeGame}
-            isFavorite={progress.favorites.includes(activeGame.id)}
-            totalGamePlaytime={progress.playtimeByGame[activeGame.id] ?? 0}
-            externalPaused={isPanicked}
-            autoSwitchMirrors={preferences.autoSwitchMirrors}
-            onExit={() => {
-              setActiveGame(null);
-              if (playtimeDirty) void flushCloudSync();
-            }}
-            onToggleFavorite={handleToggleFavorite}
-            onTickSecond={handleTickSecond}
-          />
-        ) : activeMovie ? (
-          <MovieStage
-            movie={activeMovie}
-            isFavorite={(progress.favoriteMovies ?? []).includes(activeMovie.id)}
-            externalPaused={isPanicked}
-            onExit={() => setActiveMovie(null)}
-            onToggleFavorite={handleToggleFavoriteMovie}
-          />
+          <div key={`play-${activeGame.id}`} className="vh-view-enter">
+            <PlayStage
+              game={activeGame}
+              isFavorite={progress.favorites.includes(activeGame.id)}
+              totalGamePlaytime={progress.playtimeByGame[activeGame.id] ?? 0}
+              externalPaused={isPanicked}
+              autoSwitchMirrors={preferences.autoSwitchMirrors}
+              onExit={() => {
+                setActiveGame(null);
+                if (playtimeDirty) void flushCloudSync();
+              }}
+              onToggleFavorite={handleToggleFavorite}
+              onTickSecond={handleTickSecond}
+            />
+          </div>
         ) : activeView === 'home' ? (
-          <HomeView
-            catalog={GAME_CATALOG}
-            movies={MOVIE_CATALOG}
-            musicCount={allTracks.length}
-            progress={progress}
-            cardDensity={preferences.cardDensity}
-            onPlay={handlePlayGame}
-            onToggleFavorite={handleToggleFavorite}
-            onWatchMovie={handleWatchMovie}
-            onToggleFavoriteMovie={handleToggleFavoriteMovie}
-            onBrowseCatalog={handleBrowseCatalog}
-            onBrowseMovies={() => navigateToView('movies')}
-          />
+          <div key="view-home" className="vh-view-enter">
+            <HomeView
+              catalog={GAME_CATALOG}
+              tracks={allTracks}
+              currentTrackId={currentTrack?.id ?? null}
+              isMusicPlaying={isMusicPlaying}
+              progress={progress}
+              cardDensity={preferences.cardDensity}
+              onPlay={handlePlayGame}
+              onToggleFavorite={handleToggleFavorite}
+              onPlayTrack={handlePlayTrack}
+              onBrowseCatalog={handleBrowseCatalog}
+              onBrowseMusic={() => navigateToView('music')}
+            />
+          </div>
         ) : activeView === 'catalog' ? (
-          <CatalogView
-            catalog={GAME_CATALOG}
-            progress={progress}
-            initialGenre={catalogGenre}
-            cardDensity={preferences.cardDensity}
-            onPlay={handlePlayGame}
-            onToggleFavorite={handleToggleFavorite}
-          />
-        ) : activeView === 'movies' ? (
-          <MoviesView
-            movies={MOVIE_CATALOG}
-            progress={progress}
-            cardDensity={preferences.cardDensity}
-            onWatchMovie={handleWatchMovie}
-            onToggleFavoriteMovie={handleToggleFavoriteMovie}
-          />
+          <div key="view-catalog" className="vh-view-enter">
+            <CatalogView
+              catalog={GAME_CATALOG}
+              progress={progress}
+              initialGenre={catalogGenre}
+              cardDensity={preferences.cardDensity}
+              onPlay={handlePlayGame}
+              onToggleFavorite={handleToggleFavorite}
+            />
+          </div>
         ) : activeView === 'music' ? (
-          <MusicView
-            tracks={allTracks}
-            currentTrackId={currentTrack?.id ?? null}
-            isPlaying={isMusicPlaying}
-            favoriteTrackIds={progress.favoriteTracks ?? []}
-            onPlayTrack={handlePlayTrack}
-            onToggleFavoriteTrack={handleToggleFavoriteTrack}
-            onAddCustomTrack={handleAddCustomTrack}
-          />
+          <div key="view-music" className="vh-view-enter">
+            <MusicView
+              tracks={allTracks}
+              currentTrackId={currentTrack?.id ?? null}
+              isPlaying={isMusicPlaying}
+              favoriteTrackIds={progress.favoriteTracks ?? []}
+              onPlayTrack={handlePlayTrack}
+              onToggleFavoriteTrack={handleToggleFavoriteTrack}
+              onAddCustomTrack={handleAddCustomTrack}
+            />
+          </div>
         ) : activeView === 'library' ? (
-          <LibraryView
-            progress={progress}
-            musicTracks={allTracks}
-            currentTrackId={currentTrack?.id ?? null}
-            isMusicPlaying={isMusicPlaying}
-            cardDensity={preferences.cardDensity}
-            onPlay={handlePlayGame}
-            onToggleFavorite={handleToggleFavorite}
-            onWatchMovie={handleWatchMovie}
-            onToggleFavoriteMovie={handleToggleFavoriteMovie}
-            onPlayTrack={handlePlayTrack}
-            onBrowseCatalog={() => handleBrowseCatalog('All')}
-            onBrowseMovies={() => navigateToView('movies')}
-            onBrowseMusic={() => navigateToView('music')}
-          />
+          <div key="view-library" className="vh-view-enter">
+            <LibraryView
+              progress={progress}
+              musicTracks={allTracks}
+              currentTrackId={currentTrack?.id ?? null}
+              isMusicPlaying={isMusicPlaying}
+              cardDensity={preferences.cardDensity}
+              onPlay={handlePlayGame}
+              onToggleFavorite={handleToggleFavorite}
+              onPlayTrack={handlePlayTrack}
+              onBrowseCatalog={() => handleBrowseCatalog('All')}
+              onBrowseMusic={() => navigateToView('music')}
+            />
+          </div>
         ) : (
-          <SettingsView
-            preferences={preferences}
-            progress={progress}
-            user={user}
-            authLoading={authLoading}
-            authError={authError}
-            syncStatus={syncStatus}
-            syncError={syncError}
-            onSignIn={handleSignIn}
-            onSignOut={handleSignOut}
-            onSyncNow={() => void flushCloudSync()}
-            onUpdatePreferences={handleUpdatePreferences}
-            onTriggerPanic={() => {
-              setIsMusicPlaying(false);
-              setIsPanicked(true);
-            }}
-            onImportProgress={(imported) => {
-              setProgress(imported);
-              setImportantSyncTick((t) => t + 1);
-            }}
-            onResetProgress={() => {
-              setProgress({ ...DEFAULT_PROGRESS });
-              setImportantSyncTick((t) => t + 1);
-            }}
-          />
+          <div key="view-settings" className="vh-view-enter">
+            <SettingsView
+              preferences={preferences}
+              progress={progress}
+              user={user}
+              authLoading={authLoading}
+              authError={authError}
+              syncStatus={syncStatus}
+              syncError={syncError}
+              onSignIn={handleSignIn}
+              onSignOut={handleSignOut}
+              onSyncNow={() => void flushCloudSync()}
+              onUpdatePreferences={handleUpdatePreferences}
+              onTriggerPanic={() => {
+                setIsMusicPlaying(false);
+                setIsPanicked(true);
+              }}
+              onImportProgress={(imported) => {
+                setProgress(imported);
+                setImportantSyncTick((t) => t + 1);
+              }}
+              onResetProgress={() => {
+                setProgress({ ...DEFAULT_PROGRESS });
+                setImportantSyncTick((t) => t + 1);
+              }}
+            />
+          </div>
         )}
       </main>
 
-      <footer className="border-t border-[var(--border-subtle)] py-6 px-6 text-center text-xs text-[var(--text-muted)]">
-        VeloHub · {GAME_CATALOG.length.toLocaleString()} Games · {MOVIE_CATALOG.length.toLocaleString()} Movies · {MUSIC_CATALOG.length.toLocaleString()} Music Tracks
+      <footer className="relative z-10 border-t border-[var(--border-subtle)] py-6 px-6 text-center text-xs text-[var(--text-muted)]">
+        VeloHub · {GAME_CATALOG.length.toLocaleString()} Games · {MUSIC_CATALOG.length.toLocaleString()} Music Tracks
       </footer>
 
       <MusicPlayerBar

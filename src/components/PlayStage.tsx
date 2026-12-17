@@ -84,7 +84,7 @@ export const PlayStage: React.FC<PlayStageProps> = ({
           <button
             type="button"
             onClick={onExit}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] whitespace-nowrap shrink-0"
+            className="vh-control inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)] whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back
@@ -128,7 +128,7 @@ export const PlayStage: React.FC<PlayStageProps> = ({
               onClick={() => setManualPaused((p) => !p)}
               aria-label={manualPaused ? 'Resume game' : 'Pause game'}
               title={manualPaused ? 'Resume' : 'Pause & Mute Frame'}
-              className="p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+              className="vh-control p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)]"
             >
               {manualPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
             </button>
@@ -137,7 +137,7 @@ export const PlayStage: React.FC<PlayStageProps> = ({
               onClick={() => setReloadNonce((n) => n + 1)}
               aria-label="Reload game frame"
               title="Reload frame"
-              className="p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+              className="vh-control p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)]"
             >
               <RefreshCw className="w-4 h-4" />
             </button>
@@ -145,7 +145,7 @@ export const PlayStage: React.FC<PlayStageProps> = ({
               type="button"
               onClick={() => onToggleFavorite(game.id)}
               aria-label={isFavorite ? 'Remove favorite' : 'Add favorite'}
-              className={`p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] ${
+              className={`vh-control p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)] ${
                 isFavorite ? 'text-[var(--accent)]' : 'text-[var(--text-primary)]'
               }`}
             >
@@ -156,7 +156,7 @@ export const PlayStage: React.FC<PlayStageProps> = ({
               onClick={handleFullscreen}
               aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter full fullscreen'}
               title="Full Fullscreen"
-              className="p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+              className="vh-control p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)]"
             >
               <Maximize2 className="w-4 h-4" />
             </button>

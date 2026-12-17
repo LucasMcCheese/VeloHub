@@ -72,7 +72,15 @@ export interface MusicTrack {
   isLive?: boolean;
 }
 
-export type ThemeId = 'velodock' | 'midnight' | 'obsidian' | 'slate' | 'mocha';
+export type ThemeId =
+  | 'velodock'
+  | 'midnight'
+  | 'obsidian'
+  | 'slate'
+  | 'mocha'
+  | 'abyss'
+  | 'carbon'
+  | 'dusk';
 
 export type CloakPresetId =
   | 'none'
@@ -84,11 +92,19 @@ export type CloakPresetId =
   | 'custom';
 
 export type CardDensity = 'comfortable' | 'compact';
-export type StartupView = 'home' | 'catalog' | 'movies' | 'music';
+export type StartupView = 'home' | 'catalog' | 'music';
+export type SurfaceStyle = 'matte' | 'glass' | 'crisp';
+export type CornerStyle = 'sharp' | 'rounded' | 'soft';
+export type BackdropStyle = 'aurora' | 'grid' | 'spotlight' | 'clean';
+export type AnimationSpeed = 'smooth' | 'snappy' | 'minimal';
 
 export interface HubPreferences {
   themeId: ThemeId;
   accentHex: string;
+  surfaceStyle: SurfaceStyle;
+  cornerStyle: CornerStyle;
+  backdropStyle: BackdropStyle;
+  animationSpeed: AnimationSpeed;
   cloakPreset: CloakPresetId;
   customCloakTitle: string;
   panicKey: string;
@@ -113,6 +129,6 @@ export interface PlayerProgress {
   recentMovieIds?: string[];
 }
 
-export type HubView = 'home' | 'catalog' | 'movies' | 'music' | 'library' | 'settings';
+export type HubView = 'home' | 'catalog' | 'music' | 'library' | 'settings';
 
 export type CatalogSort = 'featured' | 'most-played' | 'az';

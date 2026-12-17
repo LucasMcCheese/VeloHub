@@ -200,9 +200,18 @@ test('prepareGameSrcDoc strips X-Frame-Options, rewrites CDN/root links, and inj
 });
 
 test('progress & preference helpers handle games, movies, tracks, and new dock defaults', () => {
-  assert.equal(DEFAULT_PREFERENCES.themeId, 'velodock');
+  assert.equal(DEFAULT_PREFERENCES.themeId, 'midnight');
+  assert.equal(DEFAULT_PREFERENCES.accentHex, '#F59E0B');
+  assert.equal(DEFAULT_PREFERENCES.surfaceStyle, 'glass');
+  assert.equal(DEFAULT_PREFERENCES.cornerStyle, 'rounded');
+  assert.equal(DEFAULT_PREFERENCES.backdropStyle, 'grid');
+  assert.equal(DEFAULT_PREFERENCES.animationSpeed, 'smooth');
+  assert.equal(DEFAULT_PREFERENCES.cardDensity, 'comfortable');
   assert.equal(DEFAULT_PREFERENCES.showQuickDock, false);
+  assert.equal(DEFAULT_PREFERENCES.clock24Hour, false);
+  assert.equal(DEFAULT_PREFERENCES.reduceMotion, false);
   assert.equal(DEFAULT_PREFERENCES.autoSwitchMirrors, true);
+  assert.equal(DEFAULT_PREFERENCES.defaultView, 'home');
 
   let state = { ...DEFAULT_PROGRESS };
   const sampleId = GAME_CATALOG[0].id;

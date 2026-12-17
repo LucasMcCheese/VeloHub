@@ -4,8 +4,12 @@ const PREFS_KEY = 'vertex.hub.preferences.v1';
 const PROGRESS_KEY = 'vertex.hub.progress.v1';
 
 export const DEFAULT_PREFERENCES: HubPreferences = {
-  themeId: 'velodock',
-  accentHex: '#818CF8',
+  themeId: 'midnight',
+  accentHex: '#F59E0B',
+  surfaceStyle: 'glass',
+  cornerStyle: 'rounded',
+  backdropStyle: 'grid',
+  animationSpeed: 'smooth',
   cloakPreset: 'none',
   customCloakTitle: 'Linear Algebra — Lecture Notes',
   panicKey: 'Escape',
@@ -47,16 +51,21 @@ export function loadPreferences(): HubPreferences {
   try {
     const raw = storage.getItem(PREFS_KEY);
     if (!raw) return { ...DEFAULT_PREFERENCES };
-    const parsed = JSON.parse(raw) as Partial<HubPreferences>;
+    const parsed = JSON.parse(raw) as Partial<HubPreferences> & { defaultView?: string };
     const migratedKey = 'velohub.dockDefaultCollapsed.v1';
     let showQuickDock = parsed.showQuickDock ?? DEFAULT_PREFERENCES.showQuickDock;
     if (!storage.getItem(migratedKey)) {
       showQuickDock = false;
       storage.setItem(migratedKey, '1');
     }
+    const defaultView =
+      parsed.defaultView === 'catalog' || parsed.defaultView === 'music'
+        ? parsed.defaultView
+        : DEFAULT_PREFERENCES.defaultView;
     return {
       ...DEFAULT_PREFERENCES,
       ...parsed,
+      defaultView,
       showQuickDock,
     };
   } catch {

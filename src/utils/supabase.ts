@@ -57,14 +57,22 @@ function clampNumberRecord(record: unknown, maxKeys: number): Record<string, num
 }
 
 export function sanitizePreferencesForCloud(prefs: HubPreferences): HubPreferences {
-  const validThemes = new Set(['velodock', 'midnight', 'obsidian', 'slate', 'mocha']);
+  const validThemes = new Set(['velodock', 'midnight', 'obsidian', 'slate', 'mocha', 'abyss', 'carbon', 'dusk']);
+  const validSurfaces = new Set(['matte', 'glass', 'crisp']);
+  const validCorners = new Set(['sharp', 'rounded', 'soft']);
+  const validBackdrops = new Set(['aurora', 'grid', 'spotlight', 'clean']);
+  const validSpeeds = new Set(['smooth', 'snappy', 'minimal']);
   const validCloaks = new Set(['none', 'classroom', 'drive', 'desmos', 'canvas', 'wikipedia', 'custom']);
-  const validViews = new Set(['home', 'catalog', 'movies', 'music']);
+  const validViews = new Set(['home', 'catalog', 'music']);
   const hex = /^#[0-9a-fA-F]{6}$/.test(prefs.accentHex) ? prefs.accentHex : DEFAULT_PREFERENCES.accentHex;
 
   return {
     themeId: validThemes.has(prefs.themeId) ? prefs.themeId : DEFAULT_PREFERENCES.themeId,
     accentHex: hex.slice(0, 16),
+    surfaceStyle: validSurfaces.has(prefs.surfaceStyle) ? prefs.surfaceStyle : DEFAULT_PREFERENCES.surfaceStyle,
+    cornerStyle: validCorners.has(prefs.cornerStyle) ? prefs.cornerStyle : DEFAULT_PREFERENCES.cornerStyle,
+    backdropStyle: validBackdrops.has(prefs.backdropStyle) ? prefs.backdropStyle : DEFAULT_PREFERENCES.backdropStyle,
+    animationSpeed: validSpeeds.has(prefs.animationSpeed) ? prefs.animationSpeed : DEFAULT_PREFERENCES.animationSpeed,
     cloakPreset: validCloaks.has(prefs.cloakPreset) ? prefs.cloakPreset : DEFAULT_PREFERENCES.cloakPreset,
     customCloakTitle: clampString(prefs.customCloakTitle, DEFAULT_PREFERENCES.customCloakTitle, 120),
     panicKey: clampString(prefs.panicKey, 'Escape', 24) || 'Escape',

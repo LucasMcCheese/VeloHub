@@ -1,12 +1,16 @@
 import React from 'react';
-import { Cloud, LogIn, LogOut, RefreshCw } from 'lucide-react';
+import { Cloud, Gamepad2, LogIn, LogOut, Play, RefreshCw, RotateCcw } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import {
+  AnimationSpeed,
+  BackdropStyle,
   CardDensity,
   CloakPresetId,
+  CornerStyle,
   HubPreferences,
   PlayerProgress,
   StartupView,
+  SurfaceStyle,
   ThemeId,
 } from '../types';
 import { ACCENT_SWATCHES, DARK_THEMES } from '../data/themes';
@@ -41,8 +45,32 @@ const PANIC_KEY_OPTIONS = [
 const STARTUP_VIEW_OPTIONS: { id: StartupView; label: string }[] = [
   { id: 'home', label: 'Home' },
   { id: 'catalog', label: 'Games' },
-  { id: 'movies', label: 'Movies' },
   { id: 'music', label: 'Music' },
+];
+
+const SURFACE_STYLE_OPTIONS: { id: SurfaceStyle; label: string; note: string }[] = [
+  { id: 'matte', label: 'Matte Solid', note: 'Clean opaque dark cards' },
+  { id: 'glass', label: 'Frosted Glass', note: 'Translucent blur panels' },
+  { id: 'crisp', label: 'Crisp Outline', note: 'Deep canvas with sharp borders' },
+];
+
+const CORNER_STYLE_OPTIONS: { id: CornerStyle; label: string }[] = [
+  { id: 'sharp', label: 'Sharp' },
+  { id: 'rounded', label: 'Rounded' },
+  { id: 'soft', label: 'Soft' },
+];
+
+const BACKDROP_STYLE_OPTIONS: { id: BackdropStyle; label: string; note: string }[] = [
+  { id: 'aurora', label: 'Aurora Drift', note: 'Gentle accent ambient wash' },
+  { id: 'spotlight', label: 'Spotlight', note: 'Focused radial top glow' },
+  { id: 'grid', label: 'Studio Grid', note: 'Subtle architectural lines' },
+  { id: 'clean', label: 'Clean Dark', note: 'Zero background texture' },
+];
+
+const ANIMATION_SPEED_OPTIONS: { id: AnimationSpeed; label: string }[] = [
+  { id: 'smooth', label: 'Smooth' },
+  { id: 'snappy', label: 'Snappy' },
+  { id: 'minimal', label: 'Minimal' },
 ];
 
 export const SettingsView: React.FC<SettingsViewProps> = ({
@@ -140,7 +168,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   type="button"
                   onClick={onSyncNow}
                   disabled={syncStatus === 'syncing'}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-50"
+                  className="vh-control inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-50"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
                   Sync Now
@@ -148,7 +176,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 <button
                   type="button"
                   onClick={onSignOut}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border border-rose-500/30 text-rose-400 hover:bg-rose-500/10"
+                  className="vh-control inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium border border-rose-500/30 text-rose-400 hover:bg-rose-500/10"
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   Sign Out
@@ -175,7 +203,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="button"
                 disabled={authLoading}
                 onClick={onSignIn}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90 disabled:opacity-50 whitespace-nowrap shrink-0 self-start sm:self-center"
+                className="vh-control inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90 disabled:opacity-50 whitespace-nowrap shrink-0 self-start sm:self-center"
               >
                 <LogIn className="w-3.5 h-3.5" />
                 {authLoading ? 'Opening sign-in...' : 'Sign In'}
@@ -197,10 +225,35 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
       {/* Theme Studio */}
       <section className="space-y-4 border-t border-[var(--border-subtle)] pt-6">
-        <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
-          Dark Base Theme
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
+              Dark Base Theme
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              Choose from 8 calibrated dark workspace palettes.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              onUpdatePreferences({
+                themeId: 'midnight',
+                accentHex: '#F59E0B',
+                surfaceStyle: 'glass',
+                cornerStyle: 'rounded',
+                backdropStyle: 'grid',
+                animationSpeed: 'smooth',
+              })
+            }
+            className="vh-control inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Reset Visuals
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {(Object.keys(DARK_THEMES) as ThemeId[]).map((id) => {
             const theme = DARK_THEMES[id];
             const active = preferences.themeId === id;
@@ -210,7 +263,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="button"
                 onClick={() => onUpdatePreferences({ themeId: id })}
                 aria-pressed={active}
-                className={`text-left p-4 rounded-xl border transition-colors ${
+                className={`vh-surface-card vh-control text-left p-4 border ${
                   active
                     ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]'
@@ -220,10 +273,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   <span className="text-sm font-semibold text-[var(--text-primary)]">
                     {theme.name}
                   </span>
-                  <span
-                    className="w-4 h-4 rounded-full border border-white/20 shrink-0"
-                    style={{ backgroundColor: theme.canvas }}
-                  />
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border border-white/20"
+                      style={{ backgroundColor: theme.canvas }}
+                    />
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border border-white/20"
+                      style={{ backgroundColor: theme.surface }}
+                    />
+                  </div>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                   {theme.description}
@@ -239,7 +298,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
           Accent Color
         </h2>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           {ACCENT_SWATCHES.map((swatch) => {
             const active = preferences.accentHex.toLowerCase() === swatch.hex.toLowerCase();
             return (
@@ -248,10 +307,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 type="button"
                 onClick={() => onUpdatePreferences({ accentHex: swatch.hex })}
                 aria-label={`Set accent ${swatch.name}`}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border text-xs font-medium transition-colors ${
+                className={`vh-control inline-flex items-center gap-2 px-3.5 py-2 border text-xs font-medium ${
                   active
                     ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--text-primary)]'
-                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                 }`}
               >
                 <span
@@ -263,7 +322,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             );
           })}
 
-          <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs text-[var(--text-secondary)] cursor-pointer">
+          <label className="vh-control inline-flex items-center gap-2 px-3 py-1.5 border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs text-[var(--text-secondary)] cursor-pointer hover:border-[var(--border-strong)]">
             <span>Custom</span>
             <input
               type="color"
@@ -273,6 +332,145 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               className="w-6 h-6 bg-transparent border-0 cursor-pointer"
             />
           </label>
+        </div>
+      </section>
+
+      {/* Surface, Corners, Backdrop & Animation Studio */}
+      <section className="space-y-5 border-t border-[var(--border-subtle)] pt-6">
+        <div>
+          <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">
+            Surface, Backdrop & Motion
+          </h2>
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+            Customize card finish, corner radius, ambient canvas style, and UI animation pacing.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="vh-surface-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
+              <div>
+                <p className="text-sm font-semibold text-[var(--text-primary)]">Surface Finish</p>
+                <p className="text-xs text-[var(--text-muted)]">
+                  {SURFACE_STYLE_OPTIONS.find((s) => s.id === preferences.surfaceStyle)?.note}
+                </p>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+                {SURFACE_STYLE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onUpdatePreferences({ surfaceStyle: opt.id })}
+                    className={`vh-control px-2.5 py-1.5 text-xs font-medium whitespace-nowrap ${
+                      preferences.surfaceStyle === opt.id
+                        ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-semibold'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {opt.label.split(' ')[0]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="vh-surface-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
+              <div>
+                <p className="text-sm font-semibold text-[var(--text-primary)]">Corner Geometry</p>
+                <p className="text-xs text-[var(--text-muted)]">Adjust card and control border roundness</p>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+                {CORNER_STYLE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onUpdatePreferences({ cornerStyle: opt.id })}
+                    className={`vh-control px-2.5 py-1.5 text-xs font-medium whitespace-nowrap ${
+                      preferences.cornerStyle === opt.id
+                        ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-semibold'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="vh-surface-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
+              <div>
+                <p className="text-sm font-semibold text-[var(--text-primary)]">Ambient Backdrop</p>
+                <p className="text-xs text-[var(--text-muted)]">
+                  {BACKDROP_STYLE_OPTIONS.find((b) => b.id === preferences.backdropStyle)?.note}
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+                {BACKDROP_STYLE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onUpdatePreferences({ backdropStyle: opt.id })}
+                    className={`vh-control px-2.5 py-1.5 text-xs font-medium whitespace-nowrap ${
+                      preferences.backdropStyle === opt.id
+                        ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-semibold'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="vh-surface-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 space-y-3">
+              <div>
+                <p className="text-sm font-semibold text-[var(--text-primary)]">Animation Pacing</p>
+                <p className="text-xs text-[var(--text-muted)]">Tune view fades and staggered grid motion</p>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5 p-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
+                {ANIMATION_SPEED_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => onUpdatePreferences({ animationSpeed: opt.id })}
+                    className={`vh-control px-2.5 py-1.5 text-xs font-medium whitespace-nowrap ${
+                      preferences.animationSpeed === opt.id
+                        ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-semibold'
+                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Live Theme Card Preview */}
+          <div className="lg:col-span-4 vh-surface-card vh-surface-card-interactive border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex flex-col justify-between gap-3">
+            <div className="space-y-3">
+              <div className="aspect-[16/9] rounded-lg border border-white/10 bg-[#070A14] flex flex-col items-center justify-center gap-1.5" style={{ background: 'radial-gradient(circle at 25% 20%, var(--accent-soft), transparent 62%), var(--bg-elevated)' }}>
+                <Gamepad2 className="w-5 h-5 text-[var(--accent)]" />
+                <span className="font-display text-sm font-bold text-[var(--text-primary)]">
+                  Live Card Preview
+                </span>
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-[var(--text-primary)]">
+                  {DARK_THEMES[preferences.themeId]?.name} · {preferences.surfaceStyle}
+                </p>
+                <p className="text-xs text-[var(--text-muted)] font-mono-num">
+                  {preferences.cornerStyle} · {preferences.backdropStyle} · {preferences.animationSpeed}
+                </p>
+              </div>
+            </div>
+            <div className="pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)]">
+                <Play className="w-3.5 h-3.5" fill="currentColor" />
+                Hover to test lift
+              </span>
+              <span className="w-3.5 h-3.5 rounded-full border border-white/20" style={{ backgroundColor: preferences.accentHex }} />
+            </div>
+          </div>
         </div>
       </section>
 
@@ -288,7 +486,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-4">
+          <div className="vh-surface-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-4">
             <div>
               <p className="text-sm font-semibold text-[var(--text-primary)]">Card Density</p>
               <p className="text-xs text-[var(--text-muted)]">Choose 4-column comfortable or 5-column compact grids</p>
@@ -299,10 +497,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   key={density}
                   type="button"
                   onClick={() => onUpdatePreferences({ cardDensity: density })}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium capitalize transition-colors ${
+                  className={`vh-control px-3 py-1.5 rounded-md text-xs font-medium capitalize ${
                     preferences.cardDensity === density
-                      ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-semibold'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      ? 'bg-[var(--accent)] text-[var(--accent-contrast)] font-semibold hover:opacity-90'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
                   }`}
                 >
                   {density}
@@ -311,7 +509,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
           </div>
 
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-4">
+          <div className="vh-surface-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-4">
             <div>
               <p className="text-sm font-semibold text-[var(--text-primary)]">Keep Dock Pinned</p>
               <p className="text-xs text-[var(--text-muted)]">Keep the "Go to" icon dock open after switching pages</p>
@@ -321,17 +519,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               role="switch"
               aria-checked={preferences.showQuickDock}
               onClick={() => onUpdatePreferences({ showQuickDock: !preferences.showQuickDock })}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`vh-control px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 ${
                 preferences.showQuickDock
-                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
-                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
               }`}
             >
               {preferences.showQuickDock ? 'Pinned' : 'Auto-hide'}
             </button>
           </div>
 
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-4">
+          <div className="vh-surface-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-4">
             <div>
               <p className="text-sm font-semibold text-[var(--text-primary)]">Command Bar Clock</p>
               <p className="text-xs text-[var(--text-muted)]">Switch top bar time between 12-hour and 24-hour format</p>
@@ -341,17 +539,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               role="switch"
               aria-checked={preferences.clock24Hour}
               onClick={() => onUpdatePreferences({ clock24Hour: !preferences.clock24Hour })}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`vh-control px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 ${
                 preferences.clock24Hour
-                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
-                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
               }`}
             >
               {preferences.clock24Hour ? '24-Hour' : '12-Hour'}
             </button>
           </div>
 
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-4">
+          <div className="vh-surface-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-4">
             <div>
               <p className="text-sm font-semibold text-[var(--text-primary)]">Default Startup View</p>
               <p className="text-xs text-[var(--text-muted)]">Select which section opens first when launching VeloHub</p>
@@ -360,7 +558,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               value={preferences.defaultView}
               onChange={(e) => onUpdatePreferences({ defaultView: e.target.value as StartupView })}
               aria-label="Default startup view"
-              className="px-3 py-1.5 rounded-lg text-xs bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
+              className="vh-control px-3 py-1.5 rounded-lg text-xs bg-[var(--bg-elevated)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
             >
               {STARTUP_VIEW_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -370,7 +568,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </select>
           </div>
 
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-4">
+          <div className="vh-surface-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-4">
             <div>
               <p className="text-sm font-semibold text-[var(--text-primary)]">Reduce Motion</p>
               <p className="text-xs text-[var(--text-muted)]">Minimize card hover lift and interface animations</p>
@@ -380,17 +578,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               role="switch"
               aria-checked={preferences.reduceMotion}
               onClick={() => onUpdatePreferences({ reduceMotion: !preferences.reduceMotion })}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`vh-control px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 ${
                 preferences.reduceMotion
-                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
-                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
               }`}
             >
               {preferences.reduceMotion ? 'On' : 'Off'}
             </button>
           </div>
 
-          <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-4">
+          <div className="vh-surface-card border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 flex items-center justify-between gap-4">
             <div>
               <p className="text-sm font-semibold text-[var(--text-primary)]">Auto-Switch Mirrors</p>
               <p className="text-xs text-[var(--text-muted)]">Automatically jump to backup CDN hosts when blocked</p>
@@ -402,10 +600,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               onClick={() =>
                 onUpdatePreferences({ autoSwitchMirrors: !preferences.autoSwitchMirrors })
               }
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`vh-control px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 ${
                 preferences.autoSwitchMirrors
-                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
-                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+                  ? 'bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90'
+                  : 'bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
               }`}
             >
               {preferences.autoSwitchMirrors ? 'Enabled' : 'Manual'}
@@ -434,10 +632,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 key={pid}
                 type="button"
                 onClick={() => onUpdatePreferences({ cloakPreset: pid })}
-                className={`px-3.5 py-2 rounded-lg border text-xs font-medium transition-colors ${
+                className={`vh-control px-3.5 py-2 rounded-lg border text-xs font-medium ${
                   active
-                    ? 'bg-[var(--accent)] text-[var(--accent-contrast)] border-transparent font-semibold'
-                    : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)]'
+                    ? 'bg-[var(--accent)] text-[var(--accent-contrast)] border-transparent font-semibold hover:opacity-90'
+                    : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)]'
                 }`}
               >
                 {preset.label}
@@ -476,7 +674,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               id="panic-key-select"
               value={preferences.panicKey}
               onChange={(e) => onUpdatePreferences({ panicKey: e.target.value })}
-              className="px-3 py-2 rounded-lg text-xs bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
+              className="vh-control px-3 py-2 rounded-lg text-xs bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
             >
               {PANIC_KEY_OPTIONS.map((opt) => (
                 <option key={opt.key} value={opt.key}>
@@ -489,7 +687,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <button
             type="button"
             onClick={onTriggerPanic}
-            className="px-3.5 py-2 rounded-lg text-xs font-medium border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
+            className="vh-control px-3.5 py-2 rounded-lg text-xs font-medium border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
           >
             Test Study Mode Now
           </button>
@@ -513,10 +711,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             aria-checked={preferences.autoLevelAudio}
             aria-label="Auto-level audio"
             onClick={() => onUpdatePreferences({ autoLevelAudio: !preferences.autoLevelAudio })}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+            className={`vh-control px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 ${
               preferences.autoLevelAudio
-                ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
-                : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)]'
+                ? 'bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90'
+                : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]'
             }`}
           >
             {preferences.autoLevelAudio ? 'On (Leveled)' : 'Off (Raw)'}
@@ -536,18 +734,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <button
             type="button"
             onClick={handleExport}
-            className="px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)]"
+            className="vh-control px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--accent)] text-[var(--accent-contrast)] hover:opacity-90"
           >
             Export Backup JSON
           </button>
-          <label className="px-4 py-2 rounded-lg text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] cursor-pointer hover:bg-[var(--bg-surface-hover)]">
+          <label className="vh-control px-4 py-2 rounded-lg text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] cursor-pointer hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)]">
             Import Backup
             <input type="file" accept="application/json" onChange={handleImport} className="hidden" />
           </label>
           <button
             type="button"
             onClick={onResetProgress}
-            className="px-4 py-2 rounded-lg text-xs font-medium border border-rose-500/30 text-rose-400 hover:bg-rose-500/10"
+            className="vh-control px-4 py-2 rounded-lg text-xs font-medium border border-rose-500/30 text-rose-400 hover:bg-rose-500/10"
           >
             Clear Saved Stats
           </button>
