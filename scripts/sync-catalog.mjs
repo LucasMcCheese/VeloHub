@@ -126,14 +126,12 @@ function getHostname(url) {
 
 const HOST_PRIORITY = {
   '3kh0-lite.pages.dev': 1,
-  'he1l.netlify.app': 2,
   'cdn.statically.io': 3,
   'rawcdn.githack.com': 4,
   'fastly.jsdelivr.net': 5,
   'gcore.jsdelivr.net': 6,
   'cdn.jsdelivr.net': 7,
   'iza165.github.io': 8,
-  'gms.parcoil.com': 9,
   'raw.githubusercontent.com': 15,
 };
 
@@ -242,13 +240,11 @@ async function main() {
     gnRes,
     trRes,
     selRes,
-    natRes,
     serRes,
     khRes,
     mtRes,
     freebuisnessTree,
     galacticTree,
-    hellTree,
     gfilesTree,
     monkeyTree,
     izaTree,
@@ -256,13 +252,11 @@ async function main() {
     fetchJson('https://raw.githubusercontent.com/gn-math/assets/main/zones.json', []),
     fetchJson('https://cdn.jsdelivr.net/gh/skidding-code/truffled-lib@main/zones.json', []),
     fetchJson('https://cdn.jsdelivr.net/gh/selenite-cc/selenite-old@main/games.json', []),
-    fetchJson('https://cdn.jsdelivr.net/gh/parcoillegacy/nativelite@main/config/games.json', []),
     fetchText('https://cdn.jsdelivr.net/gh/a456pur/seraph@main/games/index.html', ''),
     fetchJson('https://cdn.jsdelivr.net/gh/3kh0/3kh0-lite@main/config/games.json', []),
     fetchJson('https://api.github.com/repos/mtreasur0133-tech/gnmath-html-games/contents/games', []),
     fetchJson('https://api.github.com/repos/freebuisness/html/git/trees/main', { tree: [] }),
     fetchJson('https://api.github.com/repos/GalacticNetwork/3kh0-assets/git/trees/main?recursive=1', { tree: [] }),
-    fetchJson('https://api.github.com/repos/D3ch/hell/git/trees/main?recursive=1', { tree: [] }),
     fetchJson('https://api.github.com/repos/HTML5GameArchive/gfiles/git/trees/master?recursive=1', { tree: [] }),
     fetchJson('https://api.github.com/repos/MonkeyGG2/monkeygg2.github.io/git/trees/main?recursive=1', { tree: [] }),
     fetchJson('https://api.github.com/repos/IZA165/IbrahimGames/git/trees/main?recursive=1', { tree: [] }),
@@ -284,10 +278,12 @@ async function main() {
     'fister.fun',
     'geoguessr.com',
     'www.geoguessr.com',
+    'he1l.netlify.app',
+    'gms.parcoil.com',
   ]);
 
   const upsert = (rawTitle, entry) => {
-    const cleanTitle = rawTitle.trim().replace(/\s+/g, ' ');
+    let cleanTitle = rawTitle.trim().replace(/\s+/g, ' ');
     if (
       !cleanTitle ||
       cleanTitle.startsWith('[!]') ||
@@ -295,14 +291,18 @@ async function main() {
     ) {
       return;
     }
-    const key = normalizeTitleKey(cleanTitle);
-    if (!key || key === 'buckshotroulette') return;
+    const rawKey = normalizeTitleKey(cleanTitle);
+    if (!rawKey || rawKey === 'buckshotroulette' || rawKey === 'pizzatower') return;
+    if (rawKey === 'buckshotroulettewebport') cleanTitle = 'Buckshot Roulette';
+    if (rawKey === 'pizzatowerwebport') cleanTitle = 'Pizza Tower';
+    const key = rawKey;
 
     const rawMirrors = Array.isArray(entry.mirrors) ? entry.mirrors : [entry.mirror];
     const incomingMirrors = rawMirrors.filter((m) => {
       if (!m?.url) return false;
       const host = getHostname(m.url).toLowerCase();
       if (BLOCKED_EXTERNAL_HOSTS.has(host)) return false;
+      if (/\/d3ch\/hell/i.test(m.url)) return false;
       if (m.url.includes('/slap-the-monkey/')) return false;
       return true;
     });
@@ -526,27 +526,7 @@ async function main() {
     });
   }
 
-  // 6. NativeLite / Parcoil
-  for (let i = 0; i < natRes.length; i++) {
-    const g = natRes[i];
-    if (!g.name || !g.url) continue;
-    const slug = g.url.replace(/^\/+|\/+$/g, '');
-    const coverUrl = g.image ? `https://gms.parcoil.com/${slug}/${g.image}` : '';
-    upsert(titleCase(g.name), {
-      genre: inferGenre(g.name),
-      coverUrl,
-      featured: i < 12,
-      popularity: 8700 - i,
-      author: 'Parcoil Mirror',
-      mirror: {
-        label: 'Parcoil Direct',
-        mode: 'iframe-src',
-        url: `https://gms.parcoil.com/${slug}/`,
-      },
-    });
-  }
-
-  // 7. GalacticNetwork 3kh0-Assets (411+ verified root folders)
+  // 6. GalacticNetwork 3kh0-Assets (411+ verified root folders)
   const galacticSlugs = (galacticTree?.tree || [])
     .filter((t) => /^[^/]+\/index\.html$/.test(t.path))
     .map((t) => t.path.slice(0, -'/index.html'.length));
@@ -561,32 +541,6 @@ async function main() {
       popularity: 8200 - i,
       author: '3kh0 Assets CDN',
       mirrors: ghFileCdnMirrors('GalacticNetwork', '3kh0-assets', 'main', `${slug}/index.html`, '3kh0 Assets', true),
-    });
-  }
-
-  // 8. Hell Archive (D3ch/hell + he1l.netlify.app)
-  const hellSlugs = (hellTree?.tree || [])
-    .filter((t) => /^Games\/[^/]+\/index\.html$/.test(t.path))
-    .map((t) => t.path.slice('Games/'.length, -'/index.html'.length));
-  for (let i = 0; i < hellSlugs.length; i++) {
-    const slug = hellSlugs[i];
-    const title = slugToTitle(slug);
-    const mirrors = [
-      {
-        label: 'Hell Archive (Netlify)',
-        mode: 'iframe-src',
-        url: `https://he1l.netlify.app/Games/${encodeURIComponent(slug)}/index.html`,
-      },
-      ...ghFileCdnMirrors('D3ch', 'hell', 'main', `Games/${slug}/index.html`, 'Hell Archive', true),
-    ];
-    upsert(title, {
-      fromSlug: true,
-      genre: inferGenre(title),
-      coverUrl: '',
-      featured: false,
-      popularity: 8150 - i,
-      author: 'Hell Archive',
-      mirrors,
     });
   }
 

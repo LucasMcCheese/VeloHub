@@ -8,6 +8,7 @@ import {
   LayoutGrid,
   LogIn,
   LogOut,
+  Monitor,
   Music2,
   RotateCw,
   Search,
@@ -38,6 +39,7 @@ interface TopBarProps {
   onQuickPlayTrack: (track: MusicTrack) => void;
   onSignIn: () => void;
   onSignOut: () => void;
+  onLaunchVeloOs: () => void;
   onTriggerPanic: () => void;
 }
 
@@ -72,6 +74,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onQuickPlayTrack,
   onSignIn,
   onSignOut,
+  onLaunchVeloOs,
   onTriggerPanic,
 }) => {
   const [query, setQuery] = useState('');
@@ -276,8 +279,17 @@ export const TopBar: React.FC<TopBarProps> = ({
             )}
           </div>
 
-          {/* Right: Dock Toggle, Clock, Account Sign-In, Study Mode */}
+          {/* Right: Launch VeloOS, Dock Toggle, Clock, Account Sign-In, Study Mode */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={onLaunchVeloOs}
+              className="vh-control hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent)] hover:bg-[var(--bg-surface-hover)] whitespace-nowrap shrink-0"
+            >
+              <Monitor className="w-3.5 h-3.5 text-[var(--accent)]" />
+              Launch VeloOS
+            </button>
+
             <button
               type="button"
               onClick={onToggleDock}
@@ -425,6 +437,20 @@ export const TopBar: React.FC<TopBarProps> = ({
                     </button>
                   );
                 })}
+                <button
+                  type="button"
+                  onClick={onLaunchVeloOs}
+                  aria-label="Launch VeloOS"
+                  style={{ '--stagger': DOCK_ITEMS.length } as React.CSSProperties}
+                  className="vh-control vh-card-stagger group flex flex-col items-center gap-1.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] p-1"
+                >
+                  <span className="vh-control w-11 h-11 border flex items-center justify-center transition-all duration-150 bg-[var(--bg-elevated)] border-[var(--border-subtle)] text-[var(--accent)] group-hover:border-[var(--accent)] group-hover:-translate-y-0.5">
+                    <Monitor className="w-5 h-5" />
+                  </span>
+                  <span className="text-[11px] font-medium whitespace-nowrap text-[var(--text-muted)] group-hover:text-[var(--text-primary)]">
+                    VeloOS
+                  </span>
+                </button>
               </div>
             </div>
           </nav>

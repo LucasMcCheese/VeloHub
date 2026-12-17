@@ -5,19 +5,18 @@ export function mirrorPriority(mirror: GameMirror): number {
   const hostname = new URL(mirror.url).hostname.toLowerCase();
   if (hostname === 'cdn.jsdelivr.net') return 0;
   if (hostname === 'fastly.jsdelivr.net' || hostname === 'gcore.jsdelivr.net') return 1;
-  if (hostname === '3kh0-lite.pages.dev' || hostname === 'iza165.github.io') return 2;
-  if (hostname === 'cdn.statically.io') return 3;
+  if (hostname === 'cdn.statically.io') return 2;
+  if (hostname === 'rawcdn.githack.com') return 3;
+  if (hostname === '3kh0-lite.pages.dev' || hostname === 'iza165.github.io') return 4;
   if (
-    hostname === 'gms.parcoil.com' ||
     hostname === 'netlify.app' ||
     hostname.endsWith('.netlify.app') ||
     mirror.mode === 'iframe-src'
   ) {
-    return 4;
+    return 5;
   }
-  if (hostname === 'rawcdn.githack.com') return 5;
   if (hostname === 'raw.githubusercontent.com') return 6;
-  return 4;
+  return 5;
 }
 
 export const GAME_CATALOG: GameItem[] = (onlineGamesData as GameItem[]).map((game) => ({

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, Disc3, Headphones, Pause, Play, Radio, Shuffle } from 'lucide-react';
+import { ArrowRight, Disc3, Headphones, Monitor, Pause, Play, Radio, Shuffle } from 'lucide-react';
 import { CardDensity, GameItem, Genre, MusicTrack, PlayerProgress } from '../types';
 import { ALL_GENRES } from '../data/catalog';
 import { GameCard } from './GameCard';
@@ -17,6 +17,7 @@ interface HomeViewProps {
   onPlayTrack: (track: MusicTrack) => void;
   onBrowseCatalog: (genre?: Genre | 'All') => void;
   onBrowseMusic: () => void;
+  onLaunchVeloOs: () => void;
 }
 
 const BASE = import.meta.env.BASE_URL;
@@ -74,6 +75,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onPlayTrack,
   onBrowseCatalog,
   onBrowseMusic,
+  onLaunchVeloOs,
 }) => {
   const [shelfGenre, setShelfGenre] = useState<Genre | 'All'>('All');
 
@@ -182,6 +184,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
             >
               Games
               <ArrowRight className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={onLaunchVeloOs}
+              className="vh-control inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--accent)] hover:bg-[var(--bg-surface-hover)] whitespace-nowrap"
+            >
+              <Monitor className="w-4 h-4 text-[var(--accent)]" />
+              Launch VeloOS
             </button>
             <button
               type="button"

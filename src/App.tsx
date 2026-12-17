@@ -35,6 +35,7 @@ import { LibraryView } from './components/LibraryView';
 import { PlayStage } from './components/PlayStage';
 import { SettingsView } from './components/SettingsView';
 import { PanicDecoy } from './components/PanicDecoy';
+import { VeloOsOverlay } from './components/VeloOsOverlay';
 
 const CUSTOM_TRACKS_KEY = 'vertex.hub.customTracks.v1';
 
@@ -122,6 +123,7 @@ export default function App() {
     return null;
   });
   const [isPanicked, setIsPanicked] = useState(false);
+  const [veloOsOpen, setVeloOsOpen] = useState(false);
 
   // Supabase Auth & Cloud Sync State
   const [user, setUser] = useState<User | null>(null);
@@ -448,6 +450,10 @@ export default function App() {
         onQuickPlayTrack={handlePlayTrack}
         onSignIn={handleSignIn}
         onSignOut={handleSignOut}
+        onLaunchVeloOs={() => {
+          if (!preferences.showQuickDock) setDockOpen(false);
+          setVeloOsOpen(true);
+        }}
         onTriggerPanic={() => {
           setIsMusicPlaying(false);
           setIsPanicked(true);
@@ -485,6 +491,7 @@ export default function App() {
               onPlayTrack={handlePlayTrack}
               onBrowseCatalog={handleBrowseCatalog}
               onBrowseMusic={() => navigateToView('music')}
+              onLaunchVeloOs={() => setVeloOsOpen(true)}
             />
           </div>
         ) : activeView === 'catalog' ? (
@@ -582,6 +589,8 @@ export default function App() {
           setCurrentTrack(null);
         }}
       />
+
+      {veloOsOpen && <VeloOsOverlay onExit={() => setVeloOsOpen(false)} />}
     </div>
   );
 }

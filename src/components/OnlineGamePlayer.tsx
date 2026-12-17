@@ -246,6 +246,7 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
           }}
           allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"
           allowFullScreen
+          referrerPolicy="no-referrer"
           sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms"
           className="block w-full h-full min-h-[520px] sm:min-h-[600px] border-0 bg-[#05070b]"
         />
@@ -260,6 +261,7 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
           tabIndex={0}
           allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"
           allowFullScreen
+          referrerPolicy="no-referrer"
           sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-forms"
           className="block w-full h-full min-h-[520px] sm:min-h-[600px] border-0 bg-[#05070b]"
         />

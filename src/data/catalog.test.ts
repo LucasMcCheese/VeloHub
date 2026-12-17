@@ -7,7 +7,9 @@ import {
   isFilterRedirectUrl,
   isValidGameHtml,
   prepareGameSrcDoc,
+  stripAdsAndHijacks,
 } from '../utils/gameHtml';
+import { isAdOrTrackerUrl } from '../utils/adShield';
 import {
   formatPlaytime,
   formatSessionClock,
@@ -135,15 +137,35 @@ test('game mirrors prioritize fast CDNs ahead of fallback, GitHack, and raw host
   }
 });
 
-test('original Buckshot Roulette is removed while Buckshot Roulette, Webport remains playable', () => {
+test('Buckshot Roulette and Pizza Tower use clean titles without duplicates, and blocked mirrors are excluded', () => {
+  const buckshots = GAME_CATALOG.filter((g) => g.title.toLowerCase() === 'buckshot roulette');
+  assert.equal(buckshots.length, 1, 'Expected single Buckshot Roulette entry');
+  assert.equal(buckshots[0].id, 'gm-buckshotroulettewebport-1380');
   assert.equal(
-    GAME_CATALOG.some((g) => g.id === 'gm-buckshotroulette-184' || g.title.toLowerCase() === 'buckshot roulette'),
+    GAME_CATALOG.some((g) => /buckshot roulette,\s*webport/i.test(g.title)),
     false,
-    'Original Buckshot Roulette entry should be removed'
+    'Buckshot Roulette, Webport suffix should be removed'
   );
-  const webport = GAME_CATALOG.find((g) => g.id === 'gm-buckshotroulettewebport-1380');
-  assert.ok(webport, 'Buckshot Roulette, Webport should remain in catalog');
-  assert.equal(webport.title, 'Buckshot Roulette, Webport');
+
+  const pizzas = GAME_CATALOG.filter((g) => g.title.toLowerCase() === 'pizza tower');
+  assert.equal(pizzas.length, 1, 'Expected single Pizza Tower entry');
+  assert.equal(pizzas[0].id, 'gm-pizzatowerwebport-1589');
+  assert.equal(
+    GAME_CATALOG.some((g) => g.id === 'gm-pizzatower-243' || /pizza tower,\s*webport/i.test(g.title)),
+    false,
+    'Original Pizza Tower and Webport suffix should be removed'
+  );
+
+  for (const game of GAME_CATALOG) {
+    for (const mirror of game.mirrors) {
+      assert.equal(
+        /hell archive|parcoil direct/i.test(mirror.label) ||
+          /he1l\.netlify\.app|\/d3ch\/hell|gms\.parcoil\.com/i.test(mirror.url),
+        false,
+        `Blocked mirror ${mirror.label} (${mirror.url}) should be removed from ${game.title}`
+      );
+    }
+  }
 });
 
 test('game HTML validation rejects filter pages and recognizes playable markup', () => {
@@ -189,14 +211,65 @@ test('prepareGameSrcDoc strips X-Frame-Options, rewrites CDN/root links, and inj
   assert.ok(truffledOut.includes('https://fastly.jsdelivr.net/gh/Stratus-Games/Buckshot-NEWEST-Port@V1.14/'));
   assert.ok(truffledOut.includes('https://fastly.jsdelivr.net/gh/skidding-code/truffled-lib@c0296/chunk.js'));
 
-  const seleniteRaw = `<html><head><script src="/js/all.js"></script><script src="//cdn.example.com/lib.js"></script></head><body></body></html>`;
+  const seleniteRaw = `<html><head><script src="/js/runtime.js"></script><script src="/js/all.js"></script><script src="//cdn.example.com/lib.js"></script></head><body></body></html>`;
   const seleniteOut = prepareGameSrcDoc(
     seleniteRaw,
     'https://fastly.jsdelivr.net/gh/selenite-cc/selenite-old@main/slope/',
     'https://fastly.jsdelivr.net/gh/selenite-cc/selenite-old@main/slope/index.html'
   );
-  assert.ok(seleniteOut.includes('src="https://fastly.jsdelivr.net/gh/selenite-cc/selenite-old@main/js/all.js"'));
+  assert.ok(seleniteOut.includes('src="https://fastly.jsdelivr.net/gh/selenite-cc/selenite-old@main/js/runtime.js"'));
+  assert.equal(seleniteOut.includes('/js/all.js'), false, 'Hijack wrapper /js/all.js should be stripped');
   assert.ok(seleniteOut.includes('src="//cdn.example.com/lib.js"'));
+});
+
+test('scam ads, obfuscated data-r injectors, trackers, meta redirects, and onerror fallbacks are stripped', () => {
+  assert.equal(isAdOrTrackerUrl('https://bellnewyork.org/14/efee2569f231278f85a7e93519ea66b9'), true);
+  assert.equal(isAdOrTrackerUrl('https://r2.rev.iq/r9x/ailogic_gn-math.dev_obf.js'), true);
+  assert.equal(isAdOrTrackerUrl('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'), true);
+  assert.equal(isAdOrTrackerUrl('/js/main.js'), true);
+  assert.equal(isAdOrTrackerUrl('https://fastly.jsdelivr.net/gh/freebuisness/assets@main/game.js'), false);
+
+  const dirtyHtml = `<!doctype html><html><head>
+    <meta http-equiv="refresh" content="0;url=https://bellnewyork.org/scam">
+    <script data-r="c7a94e">window.__gnGameAd = true; top.document.head.appendChild(s);</script>
+    <script data-r="19cc42">window["xa0f20fba9693cbb2c66516f1"]("payload");</script>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-123"></script>
+    <script src="https://r2.rev.iq/r9x/ailogic_gn-math.dev_obf.js"></script>
+    <script src="/js/main.js"></script>
+    <script src="hb.loader.js"></script>
+    <script src="game.js" onerror="fetch('https://bellnewyork.org/fallback')"></script>
+  </head><body>
+    <ins class="adsbygoogle" data-ad-slot="999"></ins>
+    <iframe src="https://effectivegatecpm.com/ad.html"></iframe>
+    <canvas id="game"></canvas>
+  </body></html>`;
+
+  const stripped = stripAdsAndHijacks(dirtyHtml);
+  assert.equal(/bellnewyork|r2\.rev\.iq|__gnGameAd|xa0f20|googlesyndication|effectivegatecpm/i.test(stripped), false);
+  assert.equal(/http-equiv="refresh"/i.test(stripped), false);
+  assert.equal(/data-r=/i.test(stripped), false);
+  assert.equal(/adsbygoogle/i.test(stripped), false);
+  assert.equal(/\/js\/main\.js|hb\.loader\.js/i.test(stripped), false);
+  assert.equal(/onerror=/i.test(stripped), false);
+  assert.ok(stripped.includes('<script src="game.js"'));
+  assert.ok(stripped.includes('<canvas id="game"></canvas>'));
+
+  const prepared = prepareGameSrcDoc(dirtyHtml, 'https://fastly.jsdelivr.net/gh/example/game@main/');
+  assert.ok(prepared.includes('data-velohub-safety'));
+  assert.ok(prepared.includes("window.localStorage?.setItem('adConsent', 'true')"));
+  assert.ok(prepared.includes('window.cpmstarx'));
+
+  const cdnPriority = mirrorPriority({
+    label: 'Archive (Statically CDN)',
+    mode: 'srcdoc-html',
+    url: 'https://cdn.statically.io/gh/a456pur/seraph@main/games/slope/index.html',
+  });
+  const iframePriority = mirrorPriority({
+    label: '3kh0 (Cloudflare Pages)',
+    mode: 'iframe-src',
+    url: 'https://3kh0-lite.pages.dev/projects/slope/index.html',
+  });
+  assert.ok(cdnPriority < iframePriority, 'Ad-stripped srcdoc-html CDNs must precede iframe-src portals');
 });
 
 test('progress & preference helpers handle games, movies, tracks, and new dock defaults', () => {
