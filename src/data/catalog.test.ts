@@ -23,8 +23,8 @@ import {
   DEFAULT_PROGRESS,
 } from '../utils/storage';
 
-test('online catalog contains over 2,000 unique real games with multi-domain mirrors', () => {
-  assert.ok(GAME_CATALOG.length >= 2000, `Expected >= 2000 games, got ${GAME_CATALOG.length}`);
+test('online catalog contains nearly 2,000 unique real games with multi-domain mirrors', () => {
+  assert.ok(GAME_CATALOG.length >= 1990, `Expected >= 1990 games, got ${GAME_CATALOG.length}`);
   const ids = new Set(GAME_CATALOG.map((g) => g.id));
   assert.equal(ids.size, GAME_CATALOG.length, 'All game IDs must be unique');
 
@@ -166,6 +166,10 @@ test('Buckshot Roulette and Pizza Tower use clean titles without duplicates, and
       );
     }
   }
+
+  const gdTitles = GAME_CATALOG.filter((g) => /geometry|geo ?dash|geotrash/i.test(g.title)).map((g) => g.title);
+  assert.deepEqual(gdTitles, ['Geometry Dash, Webport']);
+  assert.ok(GAME_CATALOG.some((g) => g.title === 'Web Dashers'));
 });
 
 test('game HTML validation rejects filter pages and recognizes playable markup', () => {

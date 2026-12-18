@@ -1,5 +1,6 @@
 import musicLibraryData from './musicLibrary.json';
 import { MusicCategory, MusicTrack } from '../types';
+import { SearchFields, searchItems } from '../utils/smartSearch';
 
 export const MUSIC_CATEGORIES: MusicCategory[] = [
   'NCS',
@@ -15,30 +16,39 @@ export const MUSIC_CATALOG: MusicTrack[] = musicLibraryData as MusicTrack[];
 
 export type MusicFilterCategory = MusicCategory | 'All' | 'Favorites';
 
+export function getTrackSearchFields(track: MusicTrack): SearchFields {
+  return {
+    title: track.title,
+    secondary: track.artist,
+    tags: track.subgenre ? [track.category, track.subgenre] : [track.category],
+    popularity: track.category === 'NCS' ? 80 : track.category === 'Game OSTs' ? 75 : 50,
+  };
+}
+
 export function filterMusicTracks(
   tracks: MusicTrack[],
   category: MusicFilterCategory,
   search: string,
   favoriteTrackIds: string[]
 ): MusicTrack[] {
-  const needle = search.trim().toLowerCase();
   const favSet = category === 'Favorites' ? new Set(favoriteTrackIds) : null;
 
-  return tracks.filter((t) => {
+  const scoped = tracks.filter((t) => {
     if (favSet && !favSet.has(t.id)) {
       return false;
     }
     if (category !== 'All' && category !== 'Favorites' && t.category !== category) {
       return false;
     }
-    if (!needle) return true;
-    return (
-      t.title.toLowerCase().includes(needle) ||
-      t.artist.toLowerCase().includes(needle) ||
-      t.category.toLowerCase().includes(needle) ||
-      (t.subgenre ? t.subgenre.toLowerCase().includes(needle) : false)
-    );
+    return true;
   });
+
+  const rawSearch = search.trim();
+  if (!rawSearch) return scoped;
+
+  return searchItems(scoped, rawSearch, getTrackSearchFields, {
+    cacheKey: `music:${category}`,
+  }).map((r) => r.item);
 }
 
 export function pickNextTrack(

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,6 +18,13 @@ import {
 } from 'lucide-react';
 import type { User } from '@supabase/supabase-js';
 import { getUserAvatar, getUserDisplayName } from '../utils/supabase';
+import { getGameSearchFields } from '../data/catalog';
+import { getTrackSearchFields } from '../data/musicCatalog';
+import {
+  getHighlightSegments,
+  MATCH_REASON_LABEL,
+  searchItemsWithMeta,
+} from '../utils/smartSearch';
 import { GameItem, HubView, MusicTrack } from '../types';
 
 interface TopBarProps {
@@ -79,6 +86,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 }) => {
   const [query, setQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
+  const [activeIdx, setActiveIdx] = useState(0);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const searchBoxRef = useRef<HTMLDivElement | null>(null);
@@ -110,19 +118,50 @@ export const TopBar: React.FC<TopBarProps> = ({
     });
   }, [now, clock24Hour]);
 
-  const quickResults = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return { games: [], tracks: [] };
-    return {
-      games: games.filter((g) => g.title.toLowerCase().includes(q)).slice(0, 5),
-      tracks: tracks
-        .filter((t) => t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q))
-        .slice(0, 4),
-    };
-  }, [query, games, tracks]);
+  const deferredQuery = useDeferredValue(query);
 
-  const hasQuickResults =
-    quickResults.games.length > 0 || quickResults.tracks.length > 0;
+  const quickResults = useMemo(() => {
+    const q = deferredQuery.trim();
+    if (!searchFocused || !q) {
+      return {
+        games: [],
+        tracks: [],
+        suggestion: null as string | null,
+      };
+    }
+    const gameSearch = searchItemsWithMeta(games, q, getGameSearchFields, {
+      limit: 6,
+      cacheKey: 'games:All',
+    });
+    const trackSearch = searchItemsWithMeta(tracks, q, getTrackSearchFields, {
+      limit: 4,
+      cacheKey: 'music:All',
+    });
+    const suggestion =
+      gameSearch.results.length === 0 && trackSearch.results.length === 0
+        ? gameSearch.suggestion ?? trackSearch.suggestion
+        : gameSearch.suggestion;
+    return {
+      games: gameSearch.results,
+      tracks: trackSearch.results,
+      suggestion,
+    };
+  }, [deferredQuery, searchFocused, games, tracks]);
+
+  const totalQuickCount = quickResults.games.length + quickResults.tracks.length;
+  const hasQuickResults = totalQuickCount > 0;
+  const clampedActiveIdx = totalQuickCount > 0 ? Math.min(activeIdx, totalQuickCount - 1) : -1;
+
+  const renderHighlighted = (text: string) =>
+    getHighlightSegments(text, deferredQuery).map((seg, idx) =>
+      seg.match ? (
+        <mark key={idx} className="bg-[var(--accent-soft)] text-[var(--text-primary)] rounded-[2px] px-0">
+          {seg.text}
+        </mark>
+      ) : (
+        <span key={idx}>{seg.text}</span>
+      )
+    );
 
   const activeDockLabel = DOCK_ITEMS.find((d) => d.id === activeView)?.label ?? 'Home';
   const ActiveTabIcon = DOCK_ITEMS.find((d) => d.id === activeView)?.icon ?? Home;
@@ -193,26 +232,55 @@ export const TopBar: React.FC<TopBarProps> = ({
               onFocus={() => setSearchFocused(true)}
               onChange={(e) => {
                 setQuery(e.target.value);
+                setActiveIdx(0);
                 setSearchFocused(true);
               }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && query.trim()) {
-                  if (quickResults.games[0]) {
-                    onQuickPlayGame(quickResults.games[0]);
-                  } else if (quickResults.tracks[0]) {
-                    onQuickPlayTrack(quickResults.tracks[0]);
-                  }
+                if (e.key === 'Escape') {
                   setSearchFocused(false);
+                  return;
+                }
+                if (e.key === 'ArrowDown' && totalQuickCount > 0) {
+                  e.preventDefault();
+                  setSearchFocused(true);
+                  setActiveIdx((prev) => (prev + 1) % totalQuickCount);
+                  return;
+                }
+                if (e.key === 'ArrowUp' && totalQuickCount > 0) {
+                  e.preventDefault();
+                  setSearchFocused(true);
+                  setActiveIdx((prev) => (prev - 1 + totalQuickCount) % totalQuickCount);
+                  return;
+                }
+                if (e.key === 'Enter' && query.trim()) {
+                  if (clampedActiveIdx >= 0 && clampedActiveIdx < quickResults.games.length) {
+                    onQuickPlayGame(quickResults.games[clampedActiveIdx].item);
+                    setSearchFocused(false);
+                    setQuery('');
+                    setActiveIdx(0);
+                  } else if (clampedActiveIdx >= quickResults.games.length) {
+                    const tIdx = clampedActiveIdx - quickResults.games.length;
+                    const tHit = quickResults.tracks[tIdx];
+                    if (tHit) {
+                      onQuickPlayTrack(tHit.item);
+                      setSearchFocused(false);
+                      setQuery('');
+                      setActiveIdx(0);
+                    }
+                  }
                 }
               }}
-              placeholder="Search games, music..."
+              placeholder="Search games, music (typos & acronyms ok)..."
               aria-label="Global hub search"
               className="w-full h-8 pl-8 pr-7 rounded-xl text-xs bg-[var(--bg-canvas)]/70 border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
             />
             {query && (
               <button
                 type="button"
-                onClick={() => setQuery('')}
+                onClick={() => {
+                  setQuery('');
+                  setActiveIdx(0);
+                }}
                 aria-label="Clear global search"
                 className="vh-control absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
@@ -221,7 +289,25 @@ export const TopBar: React.FC<TopBarProps> = ({
             )}
 
             {searchFocused && query.trim() && (
-              <div className="vh-menu-pop absolute left-0 right-0 top-10 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface-solid)] shadow-2xl p-2 z-50 max-h-80 overflow-y-auto space-y-2">
+              <div className="vh-menu-pop absolute left-0 right-0 top-10 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface-solid)] shadow-2xl p-2 z-50 max-h-96 overflow-y-auto space-y-2">
+                {quickResults.suggestion &&
+                  quickResults.suggestion.toLowerCase() !== query.trim().toLowerCase() && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuery(quickResults.suggestion ?? '');
+                        setActiveIdx(0);
+                      }}
+                      className="w-full text-left px-2.5 py-1.5 rounded-lg text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] flex items-center gap-1.5"
+                    >
+                      <span>Did you mean</span>
+                      <span className="font-semibold text-[var(--accent)] underline underline-offset-2">
+                        {quickResults.suggestion}
+                      </span>
+                      <span>?</span>
+                    </button>
+                  )}
+
                 {!hasQuickResults ? (
                   <p className="px-3 py-3 text-xs text-[var(--text-muted)]">
                     No matching games or tracks for "{query}".
@@ -233,21 +319,36 @@ export const TopBar: React.FC<TopBarProps> = ({
                         <p className="px-2.5 py-1 text-[11px] font-medium text-[var(--text-muted)]">
                           Games
                         </p>
-                        {quickResults.games.map((g) => (
-                          <button
-                            key={g.id}
-                            type="button"
-                            onClick={() => {
-                              onQuickPlayGame(g);
-                              setSearchFocused(false);
-                              setQuery('');
-                            }}
-                            className="vh-control w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] flex items-center justify-between gap-2"
-                          >
-                            <span className="truncate font-medium">{g.title}</span>
-                            <span className="text-[11px] text-[var(--text-muted)] shrink-0">{g.genre}</span>
-                          </button>
-                        ))}
+                        {quickResults.games.map((hit, idx) => {
+                          const g = hit.item;
+                          const isActive = idx === clampedActiveIdx;
+                          const hint = MATCH_REASON_LABEL[hit.reason];
+                          return (
+                            <button
+                              key={g.id}
+                              type="button"
+                              onMouseEnter={() => setActiveIdx(idx)}
+                              onClick={() => {
+                                onQuickPlayGame(g);
+                                setSearchFocused(false);
+                                setQuery('');
+                                setActiveIdx(0);
+                              }}
+                              className={`vh-control w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-primary)] flex items-center justify-between gap-2 ${
+                                isActive
+                                  ? 'bg-[var(--bg-surface-hover)] ring-1 ring-[var(--border-strong)]'
+                                  : 'hover:bg-[var(--bg-surface-hover)]'
+                              }`}
+                            >
+                              <span className="truncate font-medium">
+                                {renderHighlighted(g.title)}
+                              </span>
+                              <span className="text-[11px] text-[var(--text-muted)] shrink-0 whitespace-nowrap">
+                                {hint ? `${hint} · ${g.genre}` : g.genre}
+                              </span>
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
 
@@ -256,21 +357,37 @@ export const TopBar: React.FC<TopBarProps> = ({
                         <p className="px-2.5 py-1 text-[11px] font-medium text-[var(--text-muted)]">
                           Music
                         </p>
-                        {quickResults.tracks.map((t) => (
-                          <button
-                            key={t.id}
-                            type="button"
-                            onClick={() => {
-                              onQuickPlayTrack(t);
-                              setSearchFocused(false);
-                              setQuery('');
-                            }}
-                            className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] flex items-center justify-between gap-2"
-                          >
-                            <span className="truncate font-medium">{t.title}</span>
-                            <span className="text-[11px] text-[var(--text-muted)] shrink-0">{t.artist}</span>
-                          </button>
-                        ))}
+                        {quickResults.tracks.map((hit, idx) => {
+                          const t = hit.item;
+                          const flatIdx = quickResults.games.length + idx;
+                          const isActive = flatIdx === clampedActiveIdx;
+                          const hint = MATCH_REASON_LABEL[hit.reason];
+                          return (
+                            <button
+                              key={t.id}
+                              type="button"
+                              onMouseEnter={() => setActiveIdx(flatIdx)}
+                              onClick={() => {
+                                onQuickPlayTrack(t);
+                                setSearchFocused(false);
+                                setQuery('');
+                                setActiveIdx(0);
+                              }}
+                              className={`w-full text-left px-2.5 py-1.5 rounded-lg text-xs text-[var(--text-primary)] flex items-center justify-between gap-2 ${
+                                isActive
+                                  ? 'bg-[var(--bg-surface-hover)] ring-1 ring-[var(--border-strong)]'
+                                  : 'hover:bg-[var(--bg-surface-hover)]'
+                              }`}
+                            >
+                              <span className="truncate font-medium">
+                                {renderHighlighted(t.title)}
+                              </span>
+                              <span className="text-[11px] text-[var(--text-muted)] shrink-0 whitespace-nowrap">
+                                {hint ? `${hint} · ${t.artist}` : t.artist}
+                              </span>
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
                   </>

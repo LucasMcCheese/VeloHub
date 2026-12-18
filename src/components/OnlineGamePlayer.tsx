@@ -2,6 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Loader2, Pause, RefreshCw, Server } from 'lucide-react';
 import { GameItem } from '../types';
 import { isFilterRedirectUrl, isValidGameHtml, prepareGameSrcDoc } from '../utils/gameHtml';
+import {
+  ingestIframeDiagMessage,
+  recordDiagLog,
+  recordNetworkEntry,
+  updateGameDiagContext,
+} from '../utils/diagnostics';
 
 interface OnlineGamePlayerProps {
   game: GameItem;
@@ -30,6 +36,7 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
   const [srcDocHtml, setSrcDocHtml] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [fallbackNote, setFallbackNote] = useState('');
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const failedMirrorsRef = useRef<{ gameId: string; failed: Set<number> }>({
     gameId: game.id,
     failed: new Set(),
@@ -40,13 +47,35 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
   }
 
   useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (!iframeRef.current?.contentWindow || event.source !== iframeRef.current.contentWindow) {
+        return;
+      }
+      ingestIframeDiagMessage(event.data);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+
+  useEffect(() => {
     if (reloadNonce > 0) {
       failedMirrorsRef.current.failed.delete(mirrorIndex);
     }
   }, [reloadNonce, mirrorIndex]);
 
   useEffect(() => {
-    if (paused || !mirror) return;
+    if (paused || !mirror) {
+      updateGameDiagContext({
+        gameId: game.id,
+        gameTitle: game.title,
+        mirrorLabel: mirror?.label ?? null,
+        mirrorUrl: mirror?.url ?? null,
+        mirrorMode: mirror?.mode ?? null,
+        loadingStatus: paused ? 'paused' : 'error',
+        statusMessage: paused ? 'Paused by user or study mode' : 'No mirror configured',
+      });
+      return;
+    }
 
     const controller = new AbortController();
     setStatus('loading');
@@ -56,14 +85,46 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
     let isCleanedUp = false;
     let timedOut = false;
 
+    updateGameDiagContext({
+      gameId: game.id,
+      gameTitle: game.title,
+      mirrorLabel: mirror.label,
+      mirrorUrl: mirror.url,
+      mirrorMode: mirror.mode,
+      loadingStatus: 'loading',
+      statusMessage: `Loading via ${mirror.label} (${mirror.mode})`,
+    });
+
+    recordDiagLog(
+      'info',
+      'iframe',
+      `Attempting mirror "${mirror.label}" (${mirror.mode}) for ${game.title}`,
+      mirror.url,
+      { gameId: game.id, gameTitle: game.title }
+    );
+
     const tryAutoFallback = (reason: string) => {
       if (isCleanedUp) return false;
       failedMirrorsRef.current.failed.add(mirrorIndex);
+      recordDiagLog(
+        'warn',
+        'player',
+        `Mirror "${mirror.label}" failed: ${reason}`,
+        mirror.url,
+        { gameId: game.id, gameTitle: game.title }
+      );
       if (autoSwitchMirrors) {
         const nextUntried = game.mirrors.findIndex(
           (_m, idx) => idx !== mirrorIndex && !failedMirrorsRef.current.failed.has(idx)
         );
         if (nextUntried !== -1) {
+          recordDiagLog(
+            'info',
+            'player',
+            `Auto-switching to backup mirror "${game.mirrors[nextUntried].label}"`,
+            game.mirrors[nextUntried].url,
+            { gameId: game.id, gameTitle: game.title }
+          );
           setFallbackNote(
             `${mirror.label} blocked or slow — switching to ${game.mirrors[nextUntried].label}...`
           );
@@ -74,13 +135,46 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
       setFallbackNote('');
       setErrorMsg(reason);
       setStatus('error');
+      updateGameDiagContext({
+        loadingStatus: 'error',
+        statusMessage: reason,
+      });
       return false;
     };
 
     if (mirror.mode === 'iframe-src') {
+      const attemptStart = performance.now();
+      recordNetworkEntry({
+        source: 'iframe-frame',
+        kind: 'iframe',
+        method: 'LOAD',
+        url: mirror.url,
+        status: null,
+        ok: null,
+        durationMs: null,
+        failureReason: null,
+        note: 'Direct cross-origin iframe load started (internals hidden by browser security)',
+      });
       const readyTimer = setTimeout(() => {
         if (!isCleanedUp) {
-          setStatus((prev) => (prev === 'loading' ? 'ready' : prev));
+          setStatus((prev) => {
+            if (prev === 'loading') {
+              const elapsed = Math.round(performance.now() - attemptStart);
+              recordDiagLog(
+                'warn',
+                'iframe',
+                `Direct iframe load event not observed within ${IFRAME_READY_FALLBACK_MS}ms (cause unknown — may be slow, cross-origin, or blocked)`,
+                `Mirror: ${mirror.label} · Elapsed: ${elapsed}ms`,
+                { gameId: game.id, gameTitle: game.title }
+              );
+              updateGameDiagContext({
+                loadingStatus: 'ready',
+                statusMessage: 'Frame revealed after timeout fallback (load event unconfirmed)',
+              });
+              return 'ready';
+            }
+            return prev;
+          });
         }
       }, IFRAME_READY_FALLBACK_MS);
 
@@ -116,11 +210,15 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
         setFallbackNote('');
         setSrcDocHtml(prepared);
         setStatus('ready');
+        updateGameDiagContext({
+          loadingStatus: 'ready',
+          statusMessage: `Loaded HTML via ${mirror.label}`,
+        });
       } catch (err: unknown) {
         clearTimeout(timeoutId);
         if (isCleanedUp) return;
         if (timedOut) {
-          tryAutoFallback('Connection timed out (likely blocked on this network).');
+          tryAutoFallback(`Connection timed out after ${FETCH_TIMEOUT_MS}ms (exact cause unknown — may be slow, unreachable, or filtered).`);
           return;
         }
         if (controller.signal.aborted) return;
@@ -224,14 +322,46 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
 
       {isIframeSrc && status !== 'error' && (
         <iframe
+          ref={iframeRef}
           key={`${game.id}-${mirrorIndex}-${reloadNonce}`}
           data-testid="game-frame"
           src={mirror.url}
           title={game.title}
           tabIndex={0}
-          onLoad={() => setStatus('ready')}
+          onLoad={() => {
+            setStatus('ready');
+            recordDiagLog(
+              'info',
+              'iframe',
+              `Iframe onLoad fired for "${mirror.label}" (cross-origin content remains unobservable)`,
+              mirror.url,
+              { gameId: game.id, gameTitle: game.title }
+            );
+            updateGameDiagContext({
+              loadingStatus: 'ready',
+              statusMessage: `Loaded via ${mirror.label} (cross-origin frame internals hidden)`,
+            });
+          }}
           onError={() => {
             failedMirrorsRef.current.failed.add(mirrorIndex);
+            recordNetworkEntry({
+              source: 'iframe-frame',
+              kind: 'iframe',
+              method: 'LOAD',
+              url: mirror.url,
+              status: null,
+              ok: false,
+              durationMs: null,
+              failureReason: 'Iframe failed to load (exact HTTP status/cause hidden by browser)',
+              note: `Mirror: ${mirror.label}`,
+            });
+            recordDiagLog(
+              'error',
+              'iframe',
+              `Iframe onError fired for "${mirror.label}"`,
+              mirror.url,
+              { gameId: game.id, gameTitle: game.title }
+            );
             if (autoSwitchMirrors) {
               const nextUntried = game.mirrors.findIndex(
                 (_m, idx) => idx !== mirrorIndex && !failedMirrorsRef.current.failed.has(idx)
@@ -243,6 +373,10 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
             }
             setErrorMsg('Embedded game frame failed to load.');
             setStatus('error');
+            updateGameDiagContext({
+              loadingStatus: 'error',
+              statusMessage: 'Embedded game frame failed to load.',
+            });
           }}
           allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"
           allowFullScreen
@@ -254,11 +388,21 @@ export const OnlineGamePlayer: React.FC<OnlineGamePlayerProps> = ({
 
       {!isIframeSrc && srcDocHtml && (
         <iframe
+          ref={iframeRef}
           key={`${game.id}-${mirrorIndex}-${reloadNonce}`}
           data-testid="game-frame"
           srcDoc={srcDocHtml}
           title={game.title}
           tabIndex={0}
+          onLoad={() => {
+            recordDiagLog(
+              'info',
+              'iframe',
+              `Sandboxed srcDoc frame ready for "${mirror.label}"`,
+              mirror.url,
+              { gameId: game.id, gameTitle: game.title }
+            );
+          }}
           allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"
           allowFullScreen
           referrerPolicy="no-referrer"

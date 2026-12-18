@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Heart, Maximize2, Pause, Play, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Bug, Heart, Maximize2, Pause, Play, RefreshCw } from 'lucide-react';
 import { GameItem } from '../types';
 import { OnlineGamePlayer } from './OnlineGamePlayer';
+import { DebugPanel } from './DebugPanel';
 import { formatPlaytime, formatSessionClock } from '../utils/storage';
 
 interface PlayStageProps {
@@ -30,6 +31,7 @@ export const PlayStage: React.FC<PlayStageProps> = ({
   const [sessionSec, setSessionSec] = useState(0);
   const [manualPaused, setManualPaused] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [debugOpen, setDebugOpen] = useState(false);
   const playerViewportRef = useRef<HTMLDivElement | null>(null);
 
   const effectivePaused = manualPaused || externalPaused;
@@ -160,9 +162,27 @@ export const PlayStage: React.FC<PlayStageProps> = ({
             >
               <Maximize2 className="w-4 h-4" />
             </button>
+            <button
+              type="button"
+              onClick={() => setDebugOpen((open) => !open)}
+              aria-expanded={debugOpen}
+              aria-label={debugOpen ? 'Close diagnostics panel' : 'Open diagnostics panel'}
+              title="Built-in Diagnostics"
+              data-testid="debug-toggle"
+              className={`vh-control inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border text-xs font-medium hover:bg-[var(--bg-surface-hover)] ${
+                debugOpen
+                  ? 'border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--text-primary)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+              }`}
+            >
+              <Bug className="w-3.5 h-3.5" />
+              Debug
+            </button>
           </div>
         </div>
       </div>
+
+      {debugOpen && <DebugPanel onClose={() => setDebugOpen(false)} />}
 
       {/* Main Online Game Frame (Fullscreen target: edge-to-edge without HUD or footer) */}
       <div

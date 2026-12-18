@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useDeferredValue, useMemo, useState } from 'react';
 import { Disc3, Heart, Headphones, Pause, Play, Plus, Radio, Search, Upload, X } from 'lucide-react';
 import { MusicTrack } from '../types';
 import {
@@ -49,9 +49,11 @@ export const MusicView: React.FC<MusicViewProps> = ({
     return counts;
   }, [tracks, favoriteTrackIds.length]);
 
+  const deferredSearch = useDeferredValue(search);
+
   const visibleTracks = useMemo(
-    () => filterMusicTracks(tracks, category, search, favoriteTrackIds),
-    [tracks, category, search, favoriteTrackIds]
+    () => filterMusicTracks(tracks, category, deferredSearch, favoriteTrackIds),
+    [tracks, category, deferredSearch, favoriteTrackIds]
   );
 
   const totalPages = Math.max(1, Math.ceil(visibleTracks.length / PAGE_SIZE));

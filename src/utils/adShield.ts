@@ -2,7 +2,7 @@ export const BLOCKED_AD_HOST_RE =
   /(?:^|[./@])(?:googlesyndication\.com|doubleclick\.net|adservice\.google\.com|googletagmanager\.com|google-analytics\.com|imasdk\.googleapis\.com|bellnewyork\.org|rev\.iq|r9x\.in|serviceclic\.com|quizvana\.com|atpnd\.com|pushalert\.co|adsterra\.com|effectivegatecpm\.com|highperformanceformat\.com|monetag\.com|alwingulla\.com|acscdn\.com|propellerads\.com|popads\.net|popcash\.net|hilltopads\.net|adcash\.com|exoclick\.com|juicyads\.com|trafficjunky\.net|adinplay\.com|wgplayer\.com|lngtd\.com|arc\.io|cpmstar\.com|data\.3kh0\.net|connect\.facebook\.net|analytics\.tiktok\.com|gc\.zgo\.at|cloudflareinsights\.com|adnxs\.com|criteo\.com|pubmatic\.com|rubiconproject\.com|openx\.net|casalemedia\.com|taboola\.com|outbrain\.com|mgid\.com|revcontent\.com|clickadu\.com|tsyndicate\.com|realsrv\.com|magsrv\.com|bidgear\.com|onclkds\.com|onclickalgo\.com|gamemonetize\.com|gamedistribution\.com|crazygames\.com\/gameframe)(?:[/?#:&]|$)/i;
 
 export const BLOCKED_AD_PATH_RE =
-  /(?:^|\/)(?:adsbygoogle|show_ads_impl|gpt\.js|fbevents\.js|ailogic_gn-math|hb\.loader\.js|mobileRedirect\.js|js\/main\.js|js\/all\.js|storage\/js\/cloak\.js|popunder)(?:[?#&]|$)/i;
+  /(?:^|\/)(?:adsbygoogle|show_ads_impl|showads\.js|gpt\.js|fbevents\.js|ailogic_gn-math|hb\.loader\.js|mobileRedirect\.js|js\/main\.js|js\/all\.js|storage\/js\/cloak\.js|popunder)(?:[?#&]|$)/i;
 
 export function isAdOrTrackerUrl(url: string): boolean {
   const trimmed = url.trim();

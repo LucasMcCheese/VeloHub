@@ -3021,42 +3021,6 @@
     ]
   },
   {
-    "id": "gm-geometrydashliteremake-27",
-    "title": "Geometry Dash Lite (REMAKE)",
-    "genre": "Platformer",
-    "coverUrl": "https://cdn.statically.io/gh/gn-math/covers@main/27.png",
-    "featured": false,
-    "popularity": 8973,
-    "author": "RobTop Games",
-    "mirrors": [
-      {
-        "label": "GN-Math (Statically CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.statically.io/gh/gn-math/html@main/27-fix2.html"
-      },
-      {
-        "label": "GN-Math (GitHack CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://rawcdn.githack.com/gn-math/html/main/27-fix2.html"
-      },
-      {
-        "label": "GN-Math Mirror (Fastly CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://fastly.jsdelivr.net/gh/freebuisness/html@main/27-fix2.html"
-      },
-      {
-        "label": "GN-Math Mirror (jsDelivr CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.jsdelivr.net/gh/freebuisness/html@main/27-fix2.html"
-      },
-      {
-        "label": "GN-Math (GitHub Raw)",
-        "mode": "srcdoc-html",
-        "url": "https://raw.githubusercontent.com/gn-math/html/main/27-fix2.html"
-      }
-    ]
-  },
-  {
     "id": "gm-basketballfrvr-28",
     "title": "Basketball Frvr",
     "genre": "Sports",
@@ -25035,85 +24999,6 @@
     ]
   },
   {
-    "id": "gm-geometrydash-835",
-    "title": "Geometry Dash",
-    "genre": "Platformer",
-    "coverUrl": "https://cdn.statically.io/gh/gn-math/covers@main/868.png",
-    "featured": true,
-    "popularity": 8660,
-    "author": "RobTop Games",
-    "mirrors": [
-      {
-        "label": "GFiles (Statically CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.statically.io/gh/HTML5GameArchive/gfiles@master/games/geometrydash/index.html",
-        "baseUrl": "https://cdn.statically.io/gh/HTML5GameArchive/gfiles@master/games/geometrydash/"
-      },
-      {
-        "label": "GFiles (GitHack CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://rawcdn.githack.com/HTML5GameArchive/gfiles/master/games/geometrydash/index.html",
-        "baseUrl": "https://rawcdn.githack.com/HTML5GameArchive/gfiles/master/games/geometrydash/"
-      },
-      {
-        "label": "GFiles (Fastly CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://fastly.jsdelivr.net/gh/HTML5GameArchive/gfiles@master/games/geometrydash/index.html",
-        "baseUrl": "https://fastly.jsdelivr.net/gh/HTML5GameArchive/gfiles@master/games/geometrydash/"
-      },
-      {
-        "label": "GFiles (jsDelivr CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.jsdelivr.net/gh/HTML5GameArchive/gfiles@master/games/geometrydash/index.html",
-        "baseUrl": "https://cdn.jsdelivr.net/gh/HTML5GameArchive/gfiles@master/games/geometrydash/"
-      },
-      {
-        "label": "GN-Math (Statically CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.statically.io/gh/gn-math/html@main/868-F6.html"
-      },
-      {
-        "label": "Selenite (Statically CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.statically.io/gh/selenite-cc/selenite-old@main/geometrydash/index.html",
-        "baseUrl": "https://cdn.statically.io/gh/selenite-cc/selenite-old@main/geometrydash/"
-      },
-      {
-        "label": "GN-Math (GitHack CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://rawcdn.githack.com/gn-math/html/main/868-F6.html"
-      },
-      {
-        "label": "Selenite (GitHack CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://rawcdn.githack.com/selenite-cc/selenite-old/main/geometrydash/index.html",
-        "baseUrl": "https://rawcdn.githack.com/selenite-cc/selenite-old/main/geometrydash/"
-      },
-      {
-        "label": "GN-Math Mirror (Fastly CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://fastly.jsdelivr.net/gh/freebuisness/html@main/868-F6.html"
-      },
-      {
-        "label": "Selenite (Fastly CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://fastly.jsdelivr.net/gh/selenite-cc/selenite-old@main/geometrydash/index.html",
-        "baseUrl": "https://fastly.jsdelivr.net/gh/selenite-cc/selenite-old@main/geometrydash/"
-      },
-      {
-        "label": "GN-Math Mirror (jsDelivr CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.jsdelivr.net/gh/freebuisness/html@main/868-F6.html"
-      },
-      {
-        "label": "Selenite (jsDelivr CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.jsdelivr.net/gh/selenite-cc/selenite-old@main/geometrydash/index.html",
-        "baseUrl": "https://cdn.jsdelivr.net/gh/selenite-cc/selenite-old@main/geometrydash/"
-      }
-    ]
-  },
-  {
     "id": "gm-supermonkeyballjr-966",
     "title": "Super Monkey Ball Jr",
     "genre": "Retro",
@@ -34769,41 +34654,6 @@
         "label": "Seraph (GitHub Pages)",
         "mode": "iframe-src",
         "url": "https://iza165.github.io/IbrahimGames/games/sonicadvance2/index.html"
-      }
-    ]
-  },
-  {
-    "id": "gm-geodash-1808",
-    "title": "Geo Dash",
-    "genre": "Platformer",
-    "coverUrl": "",
-    "featured": false,
-    "popularity": 8585,
-    "author": "Web Archive",
-    "mirrors": [
-      {
-        "label": "3kh0 Assets (Statically CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.statically.io/gh/GalacticNetwork/3kh0-assets@main/geodash/index.html",
-        "baseUrl": "https://cdn.statically.io/gh/GalacticNetwork/3kh0-assets@main/geodash/"
-      },
-      {
-        "label": "3kh0 Assets (GitHack CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://rawcdn.githack.com/GalacticNetwork/3kh0-assets/main/geodash/index.html",
-        "baseUrl": "https://rawcdn.githack.com/GalacticNetwork/3kh0-assets/main/geodash/"
-      },
-      {
-        "label": "3kh0 Assets (Fastly CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://fastly.jsdelivr.net/gh/GalacticNetwork/3kh0-assets@main/geodash/index.html",
-        "baseUrl": "https://fastly.jsdelivr.net/gh/GalacticNetwork/3kh0-assets@main/geodash/"
-      },
-      {
-        "label": "3kh0 Assets (jsDelivr CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.jsdelivr.net/gh/GalacticNetwork/3kh0-assets@main/geodash/index.html",
-        "baseUrl": "https://cdn.jsdelivr.net/gh/GalacticNetwork/3kh0-assets@main/geodash/"
       }
     ]
   },
@@ -47128,65 +46978,6 @@
     ]
   },
   {
-    "id": "gm-geometryrash-1108",
-    "title": "Geometry Rash",
-    "genre": "Platformer",
-    "coverUrl": "https://cdn.statically.io/gh/a456pur/seraph@main/images/thumbnails/geometryrash.jpg",
-    "featured": false,
-    "popularity": 8475,
-    "author": "Seraph Archive",
-    "mirrors": [
-      {
-        "label": "Selenite (Statically CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.statically.io/gh/selenite-cc/selenite-old@main/geometryrash/index.html",
-        "baseUrl": "https://cdn.statically.io/gh/selenite-cc/selenite-old@main/geometryrash/"
-      },
-      {
-        "label": "Selenite (GitHack CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://rawcdn.githack.com/selenite-cc/selenite-old/main/geometryrash/index.html",
-        "baseUrl": "https://rawcdn.githack.com/selenite-cc/selenite-old/main/geometryrash/"
-      },
-      {
-        "label": "Selenite (Fastly CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://fastly.jsdelivr.net/gh/selenite-cc/selenite-old@main/geometryrash/index.html",
-        "baseUrl": "https://fastly.jsdelivr.net/gh/selenite-cc/selenite-old@main/geometryrash/"
-      },
-      {
-        "label": "Selenite (jsDelivr CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.jsdelivr.net/gh/selenite-cc/selenite-old@main/geometryrash/index.html",
-        "baseUrl": "https://cdn.jsdelivr.net/gh/selenite-cc/selenite-old@main/geometryrash/"
-      },
-      {
-        "label": "Seraph (Statically CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.statically.io/gh/a456pur/seraph@main/games/geometryrash/index.html",
-        "baseUrl": "https://cdn.statically.io/gh/a456pur/seraph@main/games/geometryrash/"
-      },
-      {
-        "label": "Seraph (GitHack CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://rawcdn.githack.com/a456pur/seraph/main/games/geometryrash/index.html",
-        "baseUrl": "https://rawcdn.githack.com/a456pur/seraph/main/games/geometryrash/"
-      },
-      {
-        "label": "Seraph (Fastly CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://fastly.jsdelivr.net/gh/a456pur/seraph@main/games/geometryrash/index.html",
-        "baseUrl": "https://fastly.jsdelivr.net/gh/a456pur/seraph@main/games/geometryrash/"
-      },
-      {
-        "label": "Seraph (jsDelivr CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.jsdelivr.net/gh/a456pur/seraph@main/games/geometryrash/index.html",
-        "baseUrl": "https://cdn.jsdelivr.net/gh/a456pur/seraph@main/games/geometryrash/"
-      }
-    ]
-  },
-  {
     "id": "gm-soldierlegend-1841",
     "title": "Soldier Legend",
     "genre": "Action",
@@ -50285,65 +50076,6 @@
         "label": "GN-Math (GitHub Raw)",
         "mode": "srcdoc-html",
         "url": "https://raw.githubusercontent.com/gn-math/html/main/581-fix2.html"
-      }
-    ]
-  },
-  {
-    "id": "gm-geometrydashlite-1118",
-    "title": "Geometry Dash Lite",
-    "genre": "Platformer",
-    "coverUrl": "https://cdn.statically.io/gh/a456pur/seraph@main/images/thumbnails/geometrydashlite.jpg",
-    "featured": false,
-    "popularity": 8446,
-    "author": "Seraph Archive",
-    "mirrors": [
-      {
-        "label": "MonkeyGG2 (Statically CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.statically.io/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-dash-lite/index.html",
-        "baseUrl": "https://cdn.statically.io/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-dash-lite/"
-      },
-      {
-        "label": "MonkeyGG2 (GitHack CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://rawcdn.githack.com/MonkeyGG2/monkeygg2.github.io/main/games/geometry-dash-lite/index.html",
-        "baseUrl": "https://rawcdn.githack.com/MonkeyGG2/monkeygg2.github.io/main/games/geometry-dash-lite/"
-      },
-      {
-        "label": "MonkeyGG2 (Fastly CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://fastly.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-dash-lite/index.html",
-        "baseUrl": "https://fastly.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-dash-lite/"
-      },
-      {
-        "label": "MonkeyGG2 (jsDelivr CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-dash-lite/index.html",
-        "baseUrl": "https://cdn.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-dash-lite/"
-      },
-      {
-        "label": "Seraph (Statically CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.statically.io/gh/a456pur/seraph@main/games/gdlite/index.html",
-        "baseUrl": "https://cdn.statically.io/gh/a456pur/seraph@main/games/gdlite/"
-      },
-      {
-        "label": "Seraph (GitHack CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://rawcdn.githack.com/a456pur/seraph/main/games/gdlite/index.html",
-        "baseUrl": "https://rawcdn.githack.com/a456pur/seraph/main/games/gdlite/"
-      },
-      {
-        "label": "Seraph (Fastly CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://fastly.jsdelivr.net/gh/a456pur/seraph@main/games/gdlite/index.html",
-        "baseUrl": "https://fastly.jsdelivr.net/gh/a456pur/seraph@main/games/gdlite/"
-      },
-      {
-        "label": "Seraph (jsDelivr CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.jsdelivr.net/gh/a456pur/seraph@main/games/gdlite/index.html",
-        "baseUrl": "https://cdn.jsdelivr.net/gh/a456pur/seraph@main/games/gdlite/"
       }
     ]
   },
@@ -59749,41 +59481,6 @@
     ]
   },
   {
-    "id": "gm-geometrydashsky-1208",
-    "title": "Geometry Dash Sky",
-    "genre": "Platformer",
-    "coverUrl": "https://cdn.statically.io/gh/a456pur/seraph@main/images/thumbnails/geometrydashsky.jpg",
-    "featured": false,
-    "popularity": 8341,
-    "author": "Seraph Archive",
-    "mirrors": [
-      {
-        "label": "Seraph (Statically CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.statically.io/gh/a456pur/seraph@main/games/geometrydashsky/index.html",
-        "baseUrl": "https://cdn.statically.io/gh/a456pur/seraph@main/games/geometrydashsky/"
-      },
-      {
-        "label": "Seraph (GitHack CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://rawcdn.githack.com/a456pur/seraph/main/games/geometrydashsky/index.html",
-        "baseUrl": "https://rawcdn.githack.com/a456pur/seraph/main/games/geometrydashsky/"
-      },
-      {
-        "label": "Seraph (Fastly CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://fastly.jsdelivr.net/gh/a456pur/seraph@main/games/geometrydashsky/index.html",
-        "baseUrl": "https://fastly.jsdelivr.net/gh/a456pur/seraph@main/games/geometrydashsky/"
-      },
-      {
-        "label": "Seraph (jsDelivr CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.jsdelivr.net/gh/a456pur/seraph@main/games/geometrydashsky/index.html",
-        "baseUrl": "https://cdn.jsdelivr.net/gh/a456pur/seraph@main/games/geometrydashsky/"
-      }
-    ]
-  },
-  {
     "id": "gm-bendyandtheinkmachinewebpo-1366",
     "title": "Bendy And The Ink Machine, Webport",
     "genre": "Horror",
@@ -66333,46 +66030,6 @@
         "label": "Truffled (GitHub Raw)",
         "mode": "srcdoc-html",
         "url": "https://raw.githubusercontent.com/skidding-code/truffled-lib/main/html/609.html"
-      }
-    ]
-  },
-  {
-    "id": "gm-geometrydashscratch-1739",
-    "title": "Geometry Dash (Scratch)",
-    "genre": "Platformer",
-    "coverUrl": "https://cdn.statically.io/gh/3kh0/3kh0-lite@main/projects/geodash/geoscratchicon.png",
-    "featured": false,
-    "popularity": 8243,
-    "author": "3kh0 Archive",
-    "mirrors": [
-      {
-        "label": "3kh0 (Cloudflare Pages)",
-        "mode": "iframe-src",
-        "url": "https://3kh0-lite.pages.dev/projects/geodash/index.html"
-      },
-      {
-        "label": "3kh0 (Statically CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.statically.io/gh/3kh0/3kh0-lite@main/projects/geodash/index.html",
-        "baseUrl": "https://cdn.statically.io/gh/3kh0/3kh0-lite@main/projects/geodash/"
-      },
-      {
-        "label": "3kh0 (GitHack CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://rawcdn.githack.com/3kh0/3kh0-lite/main/projects/geodash/index.html",
-        "baseUrl": "https://rawcdn.githack.com/3kh0/3kh0-lite/main/projects/geodash/"
-      },
-      {
-        "label": "3kh0 (Fastly CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://fastly.jsdelivr.net/gh/3kh0/3kh0-lite@main/projects/geodash/index.html",
-        "baseUrl": "https://fastly.jsdelivr.net/gh/3kh0/3kh0-lite@main/projects/geodash/"
-      },
-      {
-        "label": "3kh0 (jsDelivr CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.jsdelivr.net/gh/3kh0/3kh0-lite@main/projects/geodash/index.html",
-        "baseUrl": "https://cdn.jsdelivr.net/gh/3kh0/3kh0-lite@main/projects/geodash/"
       }
     ]
   },
@@ -75754,41 +75411,6 @@
     ]
   },
   {
-    "id": "gm-geotrash-1882",
-    "title": "Geotrash",
-    "genre": "Action",
-    "coverUrl": "",
-    "featured": false,
-    "popularity": 8053,
-    "author": "3kh0 Assets CDN",
-    "mirrors": [
-      {
-        "label": "3kh0 Assets (Statically CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.statically.io/gh/GalacticNetwork/3kh0-assets@main/geotrash/index.html",
-        "baseUrl": "https://cdn.statically.io/gh/GalacticNetwork/3kh0-assets@main/geotrash/"
-      },
-      {
-        "label": "3kh0 Assets (GitHack CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://rawcdn.githack.com/GalacticNetwork/3kh0-assets/main/geotrash/index.html",
-        "baseUrl": "https://rawcdn.githack.com/GalacticNetwork/3kh0-assets/main/geotrash/"
-      },
-      {
-        "label": "3kh0 Assets (Fastly CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://fastly.jsdelivr.net/gh/GalacticNetwork/3kh0-assets@main/geotrash/index.html",
-        "baseUrl": "https://fastly.jsdelivr.net/gh/GalacticNetwork/3kh0-assets@main/geotrash/"
-      },
-      {
-        "label": "3kh0 Assets (jsDelivr CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.jsdelivr.net/gh/GalacticNetwork/3kh0-assets@main/geotrash/index.html",
-        "baseUrl": "https://cdn.jsdelivr.net/gh/GalacticNetwork/3kh0-assets@main/geotrash/"
-      }
-    ]
-  },
-  {
     "id": "gm-mergerot-1551",
     "title": "Merge Rot",
     "genre": "Puzzle",
@@ -79712,41 +79334,6 @@
     ]
   },
   {
-    "id": "gm-geometrydashremastered-2033",
-    "title": "Geometry Dash Remastered",
-    "genre": "Platformer",
-    "coverUrl": "",
-    "featured": false,
-    "popularity": 7953,
-    "author": "MonkeyGG2 Archive",
-    "mirrors": [
-      {
-        "label": "MonkeyGG2 (Statically CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.statically.io/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-dash-remastered/index.html",
-        "baseUrl": "https://cdn.statically.io/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-dash-remastered/"
-      },
-      {
-        "label": "MonkeyGG2 (GitHack CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://rawcdn.githack.com/MonkeyGG2/monkeygg2.github.io/main/games/geometry-dash-remastered/index.html",
-        "baseUrl": "https://rawcdn.githack.com/MonkeyGG2/monkeygg2.github.io/main/games/geometry-dash-remastered/"
-      },
-      {
-        "label": "MonkeyGG2 (Fastly CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://fastly.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-dash-remastered/index.html",
-        "baseUrl": "https://fastly.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-dash-remastered/"
-      },
-      {
-        "label": "MonkeyGG2 (jsDelivr CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-dash-remastered/index.html",
-        "baseUrl": "https://cdn.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-dash-remastered/"
-      }
-    ]
-  },
-  {
     "id": "gm-repowebport-1610",
     "title": "REPO, Webport",
     "genre": "Action",
@@ -79774,41 +79361,6 @@
         "label": "Truffled (GitHub Raw)",
         "mode": "srcdoc-html",
         "url": "https://raw.githubusercontent.com/skidding-code/truffled-lib/main/html/449.html"
-      }
-    ]
-  },
-  {
-    "id": "gm-geometryvibesmonster-2034",
-    "title": "Geometry Vibes Monster",
-    "genre": "Platformer",
-    "coverUrl": "",
-    "featured": false,
-    "popularity": 7952,
-    "author": "MonkeyGG2 Archive",
-    "mirrors": [
-      {
-        "label": "MonkeyGG2 (Statically CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.statically.io/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-vibes-monster/index.html",
-        "baseUrl": "https://cdn.statically.io/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-vibes-monster/"
-      },
-      {
-        "label": "MonkeyGG2 (GitHack CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://rawcdn.githack.com/MonkeyGG2/monkeygg2.github.io/main/games/geometry-vibes-monster/index.html",
-        "baseUrl": "https://rawcdn.githack.com/MonkeyGG2/monkeygg2.github.io/main/games/geometry-vibes-monster/"
-      },
-      {
-        "label": "MonkeyGG2 (Fastly CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://fastly.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-vibes-monster/index.html",
-        "baseUrl": "https://fastly.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-vibes-monster/"
-      },
-      {
-        "label": "MonkeyGG2 (jsDelivr CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-vibes-monster/index.html",
-        "baseUrl": "https://cdn.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-vibes-monster/"
       }
     ]
   },
@@ -79879,41 +79431,6 @@
     ]
   },
   {
-    "id": "gm-geometryvibesxball-2035",
-    "title": "Geometry Vibes X Ball",
-    "genre": "Platformer",
-    "coverUrl": "",
-    "featured": false,
-    "popularity": 7951,
-    "author": "MonkeyGG2 Archive",
-    "mirrors": [
-      {
-        "label": "MonkeyGG2 (Statically CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.statically.io/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-vibes-x-ball/index.html",
-        "baseUrl": "https://cdn.statically.io/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-vibes-x-ball/"
-      },
-      {
-        "label": "MonkeyGG2 (GitHack CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://rawcdn.githack.com/MonkeyGG2/monkeygg2.github.io/main/games/geometry-vibes-x-ball/index.html",
-        "baseUrl": "https://rawcdn.githack.com/MonkeyGG2/monkeygg2.github.io/main/games/geometry-vibes-x-ball/"
-      },
-      {
-        "label": "MonkeyGG2 (Fastly CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://fastly.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-vibes-x-ball/index.html",
-        "baseUrl": "https://fastly.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-vibes-x-ball/"
-      },
-      {
-        "label": "MonkeyGG2 (jsDelivr CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-vibes-x-ball/index.html",
-        "baseUrl": "https://cdn.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-vibes-x-ball/"
-      }
-    ]
-  },
-  {
     "id": "gm-residentevil1-1612",
     "title": "Resident Evil 1",
     "genre": "Action",
@@ -79976,41 +79493,6 @@
         "mode": "srcdoc-html",
         "url": "https://cdn.jsdelivr.net/gh/HTML5GameArchive/gfiles@master/games/sketchbook04/index.html",
         "baseUrl": "https://cdn.jsdelivr.net/gh/HTML5GameArchive/gfiles@master/games/sketchbook04/"
-      }
-    ]
-  },
-  {
-    "id": "gm-geometryvibes-2036",
-    "title": "Geometry Vibes",
-    "genre": "Platformer",
-    "coverUrl": "",
-    "featured": false,
-    "popularity": 7950,
-    "author": "MonkeyGG2 Archive",
-    "mirrors": [
-      {
-        "label": "MonkeyGG2 (Statically CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.statically.io/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-vibes/index.html",
-        "baseUrl": "https://cdn.statically.io/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-vibes/"
-      },
-      {
-        "label": "MonkeyGG2 (GitHack CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://rawcdn.githack.com/MonkeyGG2/monkeygg2.github.io/main/games/geometry-vibes/index.html",
-        "baseUrl": "https://rawcdn.githack.com/MonkeyGG2/monkeygg2.github.io/main/games/geometry-vibes/"
-      },
-      {
-        "label": "MonkeyGG2 (Fastly CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://fastly.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-vibes/index.html",
-        "baseUrl": "https://fastly.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-vibes/"
-      },
-      {
-        "label": "MonkeyGG2 (jsDelivr CDN)",
-        "mode": "srcdoc-html",
-        "url": "https://cdn.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-vibes/index.html",
-        "baseUrl": "https://cdn.jsdelivr.net/gh/MonkeyGG2/monkeygg2.github.io@main/games/geometry-vibes/"
       }
     ]
   },

@@ -1,5 +1,10 @@
 import onlineGamesData from './onlineGames.json';
 import { CatalogSort, GameItem, GameMirror, Genre } from '../types';
+import {
+  MatchReason,
+  SearchFields,
+  searchItemsWithMeta,
+} from '../utils/smartSearch';
 
 export function mirrorPriority(mirror: GameMirror): number {
   const hostname = new URL(mirror.url).hostname.toLowerCase();
@@ -46,36 +51,94 @@ export interface CatalogQuery {
   sort: CatalogSort;
 }
 
+export interface CatalogSearchMeta {
+  score: number;
+  reason: MatchReason;
+  matchedAlias?: string;
+}
+
+export interface CatalogSearchOutput {
+  items: GameItem[];
+  metaById: Record<string, CatalogSearchMeta>;
+  suggestion: string | null;
+}
+
+export function getGameSearchFields(game: GameItem): SearchFields {
+  return {
+    title: game.title,
+    secondary: game.author,
+    tags: [game.genre],
+    popularity: game.popularity,
+  };
+}
+
+export function searchCatalogWithMeta(
+  catalog: GameItem[],
+  query: CatalogQuery,
+  playCounts: Record<string, number>
+): CatalogSearchOutput {
+  const genreFiltered =
+    query.genre === 'All' ? catalog : catalog.filter((g) => g.genre === query.genre);
+
+  const rawSearch = query.search.trim();
+  if (!rawSearch) {
+    const sorted = [...genreFiltered];
+    sorted.sort((a, b) => {
+      if (query.sort === 'az') {
+        return a.title.localeCompare(b.title);
+      }
+      if (query.sort === 'most-played') {
+        const diff = (playCounts[b.id] ?? 0) - (playCounts[a.id] ?? 0);
+        return diff !== 0 ? diff : b.popularity - a.popularity;
+      }
+      return b.popularity - a.popularity;
+    });
+    return { items: sorted, metaById: {}, suggestion: null };
+  }
+
+  const { results, suggestion } = searchItemsWithMeta(
+    genreFiltered,
+    rawSearch,
+    getGameSearchFields,
+    { cacheKey: `games:${query.genre}` }
+  );
+
+  const metaById: Record<string, CatalogSearchMeta> = {};
+  for (const r of results) {
+    metaById[r.item.id] = {
+      score: r.score,
+      reason: r.reason,
+      matchedAlias: r.matchedAlias,
+    };
+  }
+
+  const sorted = [...results];
+  if (query.sort === 'az') {
+    sorted.sort((a, b) => a.item.title.localeCompare(b.item.title));
+  } else if (query.sort === 'most-played') {
+    sorted.sort((a, b) => {
+      // Respect major relevance bands while sorting by play count within a band
+      const bandA = Math.floor(a.score / 200);
+      const bandB = Math.floor(b.score / 200);
+      if (bandA !== bandB) return bandB - bandA;
+      const playDiff = (playCounts[b.item.id] ?? 0) - (playCounts[a.item.id] ?? 0);
+      if (playDiff !== 0) return playDiff;
+      return b.score - a.score;
+    });
+  }
+  // When sort === 'featured', keep pure smart-search relevance order (tie-broken by popularity)
+
+  return {
+    items: sorted.map((r) => r.item),
+    metaById,
+    suggestion,
+  };
+}
+
 export function filterAndSortCatalog(
   catalog: GameItem[],
   query: CatalogQuery,
   playCounts: Record<string, number>
 ): GameItem[] {
-  const needle = query.search.trim().toLowerCase();
-
-  const filtered = catalog.filter((game) => {
-    if (query.genre !== 'All' && game.genre !== query.genre) {
-      return false;
-    }
-    if (!needle) return true;
-    return (
-      game.title.toLowerCase().includes(needle) ||
-      game.genre.toLowerCase().includes(needle) ||
-      game.author.toLowerCase().includes(needle)
-    );
-  });
-
-  const sorted = [...filtered];
-  sorted.sort((a, b) => {
-    if (query.sort === 'az') {
-      return a.title.localeCompare(b.title);
-    }
-    if (query.sort === 'most-played') {
-      const diff = (playCounts[b.id] ?? 0) - (playCounts[a.id] ?? 0);
-      return diff !== 0 ? diff : b.popularity - a.popularity;
-    }
-    return b.popularity - a.popularity;
-  });
-
-  return sorted;
+  return searchCatalogWithMeta(catalog, query, playCounts).items;
 }

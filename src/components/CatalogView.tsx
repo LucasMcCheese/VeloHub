@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { CardDensity, CatalogSort, GameItem, Genre, PlayerProgress } from '../types';
-import { ALL_GENRES, filterAndSortCatalog } from '../data/catalog';
+import { ALL_GENRES, searchCatalogWithMeta } from '../data/catalog';
 import { GameCard } from './GameCard';
 
 interface CatalogViewProps {
@@ -49,10 +49,25 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const results = useMemo(
-    () => filterAndSortCatalog(catalog, { search, genre, sort }, progress.playCounts),
-    [catalog, search, genre, sort, progress.playCounts]
+  const deferredSearch = useDeferredValue(search);
+
+  const searchOutput = useMemo(
+    () =>
+      searchCatalogWithMeta(
+        catalog,
+        { search: deferredSearch, genre, sort },
+        progress.playCounts
+      ),
+    [catalog, deferredSearch, genre, sort, progress.playCounts]
   );
+  const results = searchOutput.items;
+  const suggestion = searchOutput.suggestion;
+  const hasRelatedMatches = useMemo(() => {
+    if (!deferredSearch.trim()) return false;
+    return Object.values(searchOutput.metaById).some(
+      (m) => m.reason === 'alias' || m.reason === 'acronym' || m.reason === 'typo' || m.reason === 'phonetic'
+    );
+  }, [deferredSearch, searchOutput.metaById]);
 
   const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -85,6 +100,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-[var(--text-secondary)] font-mono-num">
             {results.length.toLocaleString()} of {catalog.length.toLocaleString()} online games ready to launch
+            {hasRelatedMatches ? ' · includes related & typo-tolerant matches' : ''}
           </p>
         </div>
 
@@ -96,7 +112,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               type="text"
               value={search}
               onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="Search Slope, OvO, 1v1... ( / )"
+              placeholder="Search Slope, GD, typos ok... ( / )"
               aria-label="Search games"
               className="w-full pl-9 pr-8 py-2 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
             />
@@ -121,7 +137,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             aria-label="Sort games"
             className="px-3 py-2 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
           >
-            <option value="featured">Sort: Popular</option>
+            <option value="featured">{search.trim() ? 'Sort: Best Match' : 'Sort: Popular'}</option>
             <option value="most-played">Sort: Most Played</option>
             <option value="az">Sort: Title A–Z</option>
           </select>
@@ -149,14 +165,44 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         })}
       </div>
 
+      {suggestion &&
+        suggestion.toLowerCase() !== search.trim().toLowerCase() &&
+        results.length > 0 && (
+          <p className="text-xs text-[var(--text-secondary)]">
+            Showing closest matches for "{search.trim()}". Did you mean{' '}
+            <button
+              type="button"
+              onClick={() => handleSearchChange(suggestion)}
+              className="font-semibold text-[var(--accent)] underline underline-offset-2 hover:opacity-85"
+            >
+              {suggestion}
+            </button>
+            ?
+          </p>
+        )}
+
       {visibleGames.length === 0 ? (
         <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-12 text-center space-y-3">
           <p className="text-base font-medium text-[var(--text-primary)]">
             No matching games found
           </p>
-          <p className="text-xs text-[var(--text-secondary)]">
-            Try clearing your search query or switching back to All genres.
-          </p>
+          {suggestion ? (
+            <p className="text-xs text-[var(--text-secondary)]">
+              Did you mean{' '}
+              <button
+                type="button"
+                onClick={() => handleSearchChange(suggestion)}
+                className="font-semibold text-[var(--accent)] underline underline-offset-2 hover:opacity-85"
+              >
+                {suggestion}
+              </button>
+              ?
+            </p>
+          ) : (
+            <p className="text-xs text-[var(--text-secondary)]">
+              Try clearing your search query or switching back to All genres.
+            </p>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -171,7 +217,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         </div>
       ) : (
         <>
-          <div key={`${genre}-${sort}-${safePage}`} className={gridClass} data-testid="catalog-grid">
+          <div key={`${genre}-${sort}-${safePage}-${search.trim() ? 'q' : 'all'}`} className={gridClass} data-testid="catalog-grid">
             {visibleGames.map((game, idx) => (
               <GameCard
                 key={game.id}
