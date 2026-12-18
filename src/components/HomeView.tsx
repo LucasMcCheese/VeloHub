@@ -14,6 +14,8 @@ interface HomeViewProps {
   cardDensity: CardDensity;
   onPlay: (game: GameItem) => void;
   onToggleFavorite: (gameId: string) => void;
+  onToggleFolder: (folderId: string, gameId: string) => void;
+  onCreateFolder: (name: string, colorHex?: string, initialGameIds?: string[]) => void;
   onPlayTrack: (track: MusicTrack) => void;
   onBrowseCatalog: (genre?: Genre | 'All') => void;
   onBrowseMusic: () => void;
@@ -72,6 +74,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   cardDensity,
   onPlay,
   onToggleFavorite,
+  onToggleFolder,
+  onCreateFolder,
   onPlayTrack,
   onBrowseCatalog,
   onBrowseMusic,
@@ -257,8 +261,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 playtimeSeconds={progress.playtimeByGame[game.id] ?? 0}
                 cardDensity={cardDensity}
                 staggerIndex={idx}
+                folders={progress.gameFolders ?? []}
                 onPlay={onPlay}
                 onToggleFavorite={onToggleFavorite}
+                onToggleFolder={onToggleFolder}
+                onCreateFolder={onCreateFolder}
               />
             ))}
           </div>
@@ -319,8 +326,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
               playtimeSeconds={progress.playtimeByGame[game.id] ?? 0}
               cardDensity={cardDensity}
               staggerIndex={idx}
+              folders={progress.gameFolders ?? []}
               onPlay={onPlay}
               onToggleFavorite={onToggleFavorite}
+              onToggleFolder={onToggleFolder}
+              onCreateFolder={onCreateFolder}
             />
           ))}
         </div>

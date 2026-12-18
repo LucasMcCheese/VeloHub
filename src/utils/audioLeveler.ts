@@ -168,6 +168,7 @@ export class WebAudioLeveler {
       const preGain = ctx.createGain();
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 2048;
+      analyser.smoothingTimeConstant = 0.78;
 
       const compressor = ctx.createDynamicsCompressor();
       compressor.threshold.value = -20;
@@ -249,6 +250,20 @@ export class WebAudioLeveler {
       currentRms: Number(this.currentRms.toFixed(4)),
       attached: this.attachedElement !== null,
     };
+  }
+
+  getFrequencyBinCount(): number {
+    return this.analyser ? this.analyser.frequencyBinCount : 1024;
+  }
+
+  readVisualizerSamples(
+    freqOut: Uint8Array<ArrayBuffer>,
+    waveOut: Float32Array<ArrayBuffer>
+  ): boolean {
+    if (!this.analyser) return false;
+    this.analyser.getByteFrequencyData(freqOut);
+    this.analyser.getFloatTimeDomainData(waveOut);
+    return true;
   }
 
   dispose(): void {

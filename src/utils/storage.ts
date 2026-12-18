@@ -1,4 +1,5 @@
 import { HubPreferences, PlayerProgress } from '../types';
+import { sanitizeGameFolders, sanitizePlaylists } from './collections';
 
 const PREFS_KEY = 'vertex.hub.preferences.v1';
 const PROGRESS_KEY = 'vertex.hub.progress.v1';
@@ -32,6 +33,8 @@ export const DEFAULT_PROGRESS: PlayerProgress = {
   favoriteTracks: [],
   favoriteMovies: [],
   recentMovieIds: [],
+  playlists: [],
+  gameFolders: [],
 };
 
 function safeGetStorage(): Storage | null {
@@ -99,6 +102,8 @@ export function loadProgress(): PlayerProgress {
       favoriteTracks: Array.isArray(parsed.favoriteTracks) ? parsed.favoriteTracks : [],
       favoriteMovies: Array.isArray(parsed.favoriteMovies) ? parsed.favoriteMovies : [],
       recentMovieIds: Array.isArray(parsed.recentMovieIds) ? parsed.recentMovieIds : [],
+      playlists: sanitizePlaylists(parsed.playlists),
+      gameFolders: sanitizeGameFolders(parsed.gameFolders),
     };
   } catch {
     return { ...DEFAULT_PROGRESS };

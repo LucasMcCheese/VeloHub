@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Bug, Heart, Maximize2, Pause, Play, RefreshCw } from 'lucide-react';
-import { GameItem } from '../types';
+import { GameFolder, GameItem } from '../types';
 import { OnlineGamePlayer } from './OnlineGamePlayer';
 import { DebugPanel } from './DebugPanel';
+import { GameFolderPicker } from './GameFolderPicker';
 import { formatPlaytime, formatSessionClock } from '../utils/storage';
 
 interface PlayStageProps {
@@ -11,8 +12,11 @@ interface PlayStageProps {
   totalGamePlaytime: number;
   externalPaused: boolean;
   autoSwitchMirrors: boolean;
+  folders: GameFolder[];
   onExit: () => void;
   onToggleFavorite: (gameId: string) => void;
+  onToggleFolder: (folderId: string, gameId: string) => void;
+  onCreateFolder: (name: string, colorHex?: string, initialGameIds?: string[]) => void;
   onTickSecond: (gameId: string) => void;
 }
 
@@ -22,8 +26,11 @@ export const PlayStage: React.FC<PlayStageProps> = ({
   totalGamePlaytime,
   externalPaused,
   autoSwitchMirrors,
+  folders,
   onExit,
   onToggleFavorite,
+  onToggleFolder,
+  onCreateFolder,
   onTickSecond,
 }) => {
   const [mirrorIndex, setMirrorIndex] = useState(0);
@@ -143,6 +150,19 @@ export const PlayStage: React.FC<PlayStageProps> = ({
             >
               <RefreshCw className="w-4 h-4" />
             </button>
+            <GameFolderPicker
+              gameId={game.id}
+              gameTitle={game.title}
+              folders={folders}
+              align="right"
+              buttonClassName={`vh-control p-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface-hover)] hover:border-[var(--border-strong)] ${
+                folders.some((f) => f.gameIds.includes(game.id))
+                  ? 'text-[var(--accent)]'
+                  : 'text-[var(--text-primary)]'
+              }`}
+              onToggleFolder={onToggleFolder}
+              onCreateFolder={onCreateFolder}
+            />
             <button
               type="button"
               onClick={() => onToggleFavorite(game.id)}

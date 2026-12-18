@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Disc3,
   Heart,
+  ListMusic,
   Pause,
   Play,
   Repeat,
@@ -12,13 +13,14 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { MusicTrack } from '../types';
+import { MusicTrack, VisualizerMode } from '../types';
 import { formatSessionClock } from '../utils/storage';
 import {
   computeDirectPlaybackVolume,
   supportsWebAudioCors,
   WebAudioLeveler,
 } from '../utils/audioLeveler';
+import { AudioVisualizer } from './AudioVisualizer';
 
 interface MusicPlayerBarProps {
   track: MusicTrack | null;
@@ -29,6 +31,12 @@ interface MusicPlayerBarProps {
   volume: number;
   autoLevelAudio: boolean;
   pausedByPanic: boolean;
+  queueCount: number;
+  queueOpen: boolean;
+  visualizerMode: VisualizerMode;
+  reduceMotion?: boolean;
+  levelerRef: React.MutableRefObject<WebAudioLeveler | null>;
+  onCorsModeChange: (isCors: boolean) => void;
   onTogglePlay: () => void;
   onPrev: () => void;
   onNext: () => void;
@@ -36,6 +44,7 @@ interface MusicPlayerBarProps {
   onToggleRepeat: () => void;
   onToggleFavorite: (trackId: string) => void;
   onVolumeChange: (vol: number) => void;
+  onToggleQueue: () => void;
   onOpenMusicHub: () => void;
   onClosePlayer: () => void;
 }
@@ -49,6 +58,12 @@ export const MusicPlayerBar: React.FC<MusicPlayerBarProps> = ({
   volume,
   autoLevelAudio,
   pausedByPanic,
+  queueCount,
+  queueOpen,
+  visualizerMode,
+  reduceMotion = false,
+  levelerRef,
+  onCorsModeChange,
   onTogglePlay,
   onPrev,
   onNext,
@@ -56,13 +71,13 @@ export const MusicPlayerBar: React.FC<MusicPlayerBarProps> = ({
   onToggleRepeat,
   onToggleFavorite,
   onVolumeChange,
+  onToggleQueue,
   onOpenMusicHub,
   onClosePlayer,
 }) => {
   const corsAudioRef = useRef<HTMLAudioElement | null>(null);
   const directAudioRef = useRef<HTMLAudioElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
-  const levelerRef = useRef<WebAudioLeveler | null>(null);
 
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -74,13 +89,17 @@ export const MusicPlayerBar: React.FC<MusicPlayerBarProps> = ({
     track && supportsWebAudioCors(track.url) && corsFallbackTrackId !== track.id
   );
 
+  useEffect(() => {
+    onCorsModeChange(useCors);
+  }, [useCors, onCorsModeChange]);
+
   // Clean up Web Audio context on unmount
   useEffect(() => {
     return () => {
       levelerRef.current?.dispose();
       levelerRef.current = null;
     };
-  }, []);
+  }, [levelerRef]);
 
   // Load new track onto the appropriate <audio> element (CORS Web Audio vs direct)
   useEffect(() => {
@@ -162,7 +181,7 @@ export const MusicPlayerBar: React.FC<MusicPlayerBarProps> = ({
       setAudioError(true);
     });
     levelerRef.current?.setTrackingActive(useCors);
-  }, [isPlaying, pausedByPanic, track, useCors]);
+  }, [isPlaying, pausedByPanic, track, useCors, levelerRef]);
 
   // Sync volume, mute, and auto-leveler toggle without restarting track
   useEffect(() => {
@@ -180,7 +199,7 @@ export const MusicPlayerBar: React.FC<MusicPlayerBarProps> = ({
         autoLevelAudio
       );
     }
-  }, [volume, muted, autoLevelAudio, useCors, track]);
+  }, [volume, muted, autoLevelAudio, useCors, track, levelerRef]);
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = Number(e.target.value);
@@ -259,9 +278,9 @@ export const MusicPlayerBar: React.FC<MusicPlayerBarProps> = ({
           data-leveler-enabled={String(autoLevelAudio)}
           className="sticky bottom-0 z-30 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-sm"
         >
-          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-[58px] flex items-center justify-between gap-3 sm:gap-6">
-            {/* Track Info */}
-            <div className="flex items-center gap-3 min-w-0 flex-1 max-w-[260px]">
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 h-[58px] flex items-center justify-between gap-3 sm:gap-5">
+            {/* Track Info + Compact Mini Visualizer */}
+            <div className="flex items-center gap-3 min-w-0 flex-1 max-w-[300px]">
               <button
                 type="button"
                 onClick={onOpenMusicHub}
@@ -273,7 +292,7 @@ export const MusicPlayerBar: React.FC<MusicPlayerBarProps> = ({
                   style={{ animationDuration: '4s' }}
                 />
               </button>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <button
                   type="button"
                   onClick={onOpenMusicHub}
@@ -284,6 +303,17 @@ export const MusicPlayerBar: React.FC<MusicPlayerBarProps> = ({
                 <p className="text-[11px] text-[var(--text-muted)] truncate">
                   {audioError ? 'Stream unavailable — try Next' : track.artist}
                 </p>
+              </div>
+              <div className="hidden xl:block w-16 h-6 shrink-0">
+                <AudioVisualizer
+                  leveler={levelerRef.current}
+                  isPlaying={isPlaying && !audioError}
+                  isCorsAudio={useCors}
+                  mode={visualizerMode}
+                  reduceMotion={reduceMotion}
+                  compact
+                  className="h-6"
+                />
               </div>
               <button
                 type="button"
@@ -383,8 +413,25 @@ export const MusicPlayerBar: React.FC<MusicPlayerBarProps> = ({
               </div>
             </div>
 
-            {/* Volume & Dismiss */}
+            {/* Volume, Queue & Dismiss */}
             <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={onToggleQueue}
+                aria-label="Toggle playback queue"
+                aria-expanded={queueOpen}
+                className={`vh-control inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium whitespace-nowrap ${
+                  queueOpen
+                    ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
+                }`}
+              >
+                <ListMusic className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline font-mono-num">
+                  Queue{queueCount > 0 ? ` (${queueCount})` : ''}
+                </span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setMuted((m) => !m)}

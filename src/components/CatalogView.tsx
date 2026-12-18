@@ -11,6 +11,8 @@ interface CatalogViewProps {
   cardDensity: CardDensity;
   onPlay: (game: GameItem) => void;
   onToggleFavorite: (gameId: string) => void;
+  onToggleFolder: (folderId: string, gameId: string) => void;
+  onCreateFolder: (name: string, colorHex?: string, initialGameIds?: string[]) => void;
 }
 
 const PAGE_SIZE = 48;
@@ -22,6 +24,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   cardDensity,
   onPlay,
   onToggleFavorite,
+  onToggleFolder,
+  onCreateFolder,
 }) => {
   const [search, setSearch] = useState('');
   const [genre, setGenre] = useState<Genre | 'All'>(initialGenre);
@@ -226,8 +230,11 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 playtimeSeconds={progress.playtimeByGame[game.id] ?? 0}
                 cardDensity={cardDensity}
                 staggerIndex={idx}
+                folders={progress.gameFolders ?? []}
                 onPlay={onPlay}
                 onToggleFavorite={onToggleFavorite}
+                onToggleFolder={onToggleFolder}
+                onCreateFolder={onCreateFolder}
               />
             ))}
           </div>

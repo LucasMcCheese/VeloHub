@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Gamepad2, Heart, Play } from 'lucide-react';
-import { CardDensity, GameItem } from '../types';
+import { CardDensity, GameFolder, GameItem } from '../types';
 import { formatPlaytime } from '../utils/storage';
+import { GameFolderPicker } from './GameFolderPicker';
 
 interface GameCardProps {
   game: GameItem;
@@ -9,8 +10,11 @@ interface GameCardProps {
   playtimeSeconds: number;
   cardDensity?: CardDensity;
   staggerIndex?: number;
+  folders?: GameFolder[];
   onPlay: (game: GameItem) => void;
   onToggleFavorite: (gameId: string) => void;
+  onToggleFolder?: (folderId: string, gameId: string) => void;
+  onCreateFolder?: (name: string, colorHex?: string, initialGameIds?: string[]) => void;
 }
 
 const GENRE_ACCENTS: Record<string, string> = {
@@ -31,10 +35,14 @@ export const GameCard: React.FC<GameCardProps> = ({
   playtimeSeconds,
   cardDensity = 'comfortable',
   staggerIndex = 0,
+  folders,
   onPlay,
   onToggleFavorite,
+  onToggleFolder,
+  onCreateFolder,
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
+  const [folderMenuOpen, setFolderMenuOpen] = useState(false);
 
   const metaParts: string[] = [game.genre];
   if (game.mirrors.length > 1) {
@@ -57,9 +65,9 @@ export const GameCard: React.FC<GameCardProps> = ({
   return (
     <article
       style={{ '--stagger': staggerIndex } as React.CSSProperties}
-      className={`vh-surface-card vh-surface-card-interactive vh-card-stagger group flex flex-col justify-between border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)] ${
-        isCompact ? 'p-2.5' : 'p-3.5'
-      }`}
+      className={`vh-surface-card vh-surface-card-interactive vh-card-stagger group relative flex flex-col justify-between border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)] ${
+        folderMenuOpen ? 'z-30' : ''
+      } ${isCompact ? 'p-2.5' : 'p-3.5'}`}
     >
       <div>
         <button
@@ -130,19 +138,32 @@ export const GameCard: React.FC<GameCardProps> = ({
           <Play className="w-3.5 h-3.5" />
           Play Now
         </button>
-        <button
-          type="button"
-          onClick={() => onToggleFavorite(game.id)}
-          aria-label={isFavorite ? `Remove ${game.title} from favorites` : `Add ${game.title} to favorites`}
-          aria-pressed={isFavorite}
-          className={`vh-control p-1.5 transition-colors ${
-            isFavorite
-              ? 'text-[var(--accent)] bg-[var(--accent-soft)]'
-              : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-          }`}
-        >
-          <Heart className="w-4 h-4" fill={isFavorite ? 'currentColor' : 'none'} />
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          {folders && onToggleFolder && onCreateFolder && (
+            <GameFolderPicker
+              gameId={game.id}
+              gameTitle={game.title}
+              folders={folders}
+              align="right"
+              onToggleFolder={onToggleFolder}
+              onCreateFolder={onCreateFolder}
+              onOpenChange={setFolderMenuOpen}
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => onToggleFavorite(game.id)}
+            aria-label={isFavorite ? `Remove ${game.title} from favorites` : `Add ${game.title} to favorites`}
+            aria-pressed={isFavorite}
+            className={`vh-control p-1.5 transition-colors ${
+              isFavorite
+                ? 'text-[var(--accent)] bg-[var(--accent-soft)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <Heart className="w-4 h-4" fill={isFavorite ? 'currentColor' : 'none'} />
+          </button>
+        </div>
       </div>
     </article>
   );

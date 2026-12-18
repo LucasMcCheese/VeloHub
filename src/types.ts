@@ -118,6 +118,25 @@ export interface HubPreferences {
   defaultView: StartupView;
 }
 
+export type VisualizerMode = 'spectrum' | 'waveform' | 'mirror';
+
+export interface MusicPlaylist {
+  id: string;
+  name: string;
+  trackIds: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface GameFolder {
+  id: string;
+  name: string;
+  colorHex: string;
+  gameIds: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface PlayerProgress {
   favorites: string[];
   recentIds: string[];
@@ -127,6 +146,8 @@ export interface PlayerProgress {
   favoriteTracks?: string[];
   favoriteMovies?: string[];
   recentMovieIds?: string[];
+  playlists?: MusicPlaylist[];
+  gameFolders?: GameFolder[];
 }
 
 export type HubView = 'home' | 'catalog' | 'music' | 'library' | 'settings';

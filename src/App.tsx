@@ -1,10 +1,40 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { GameItem, Genre, HubPreferences, HubView, MusicTrack, PlayerProgress } from './types';
+import {
+  GameFolder,
+  GameItem,
+  Genre,
+  HubPreferences,
+  HubView,
+  MusicPlaylist,
+  MusicTrack,
+  PlayerProgress,
+  VisualizerMode,
+} from './types';
 import { GAME_CATALOG } from './data/catalog';
-import { MUSIC_CATALOG, pickNextTrack } from './data/musicCatalog';
+import { MUSIC_CATALOG } from './data/musicCatalog';
 import { applyThemeToDocument } from './data/themes';
 import { applyTabCloak } from './utils/cloak';
+import { WebAudioLeveler } from './utils/audioLeveler';
+import {
+  addTrackToPlaylist,
+  createGameFolder,
+  createPlaylist,
+  deleteGameFolder,
+  deletePlaylist,
+  enqueueLast,
+  enqueueNext,
+  mergeGameFolders,
+  mergePlaylists,
+  moveQueueItem,
+  moveTrackInPlaylist,
+  removeQueueItem,
+  removeTrackFromPlaylist,
+  renameGameFolder,
+  renamePlaylist,
+  resolveNextPlaybackStep,
+  toggleGameInFolder,
+} from './utils/collections';
 import {
   DEFAULT_PROGRESS,
   loadPreferences,
@@ -31,6 +61,7 @@ import { HomeView } from './components/HomeView';
 import { CatalogView } from './components/CatalogView';
 import { MusicView } from './components/MusicView';
 import { MusicPlayerBar } from './components/MusicPlayerBar';
+import { MusicQueueDrawer } from './components/MusicQueueDrawer';
 import { LibraryView } from './components/LibraryView';
 import { PlayStage } from './components/PlayStage';
 import { SettingsView } from './components/SettingsView';
@@ -99,6 +130,8 @@ function mergeCloudAndLocalProgress(cloud: PlayerProgress, local: PlayerProgress
     favoriteTracks: mergeUniqueLists(cloud.favoriteTracks ?? [], local.favoriteTracks ?? [], 250),
     favoriteMovies: mergeUniqueLists(cloud.favoriteMovies ?? [], local.favoriteMovies ?? [], 250),
     recentMovieIds: mergeUniqueLists(local.recentMovieIds ?? [], cloud.recentMovieIds ?? [], 60),
+    playlists: mergePlaylists(cloud.playlists ?? [], local.playlists ?? []),
+    gameFolders: mergeGameFolders(cloud.gameFolders ?? [], local.gameFolders ?? []),
   };
 }
 
@@ -139,7 +172,7 @@ export default function App() {
 
   latestStateRef.current = { user, preferences, progress };
 
-  // Persistent Music State across views & games
+  // Persistent Music, Queue & Visualizer State across views & games
   const [customTracks, setCustomTracks] = useState<MusicTrack[]>(() => loadSavedCustomTracks());
   const allTracks = useMemo(() => [...customTracks, ...MUSIC_CATALOG], [customTracks]);
   const [currentTrack, setCurrentTrack] = useState<MusicTrack | null>(null);
@@ -147,6 +180,13 @@ export default function App() {
   const [shuffleMusic, setShuffleMusic] = useState(false);
   const [repeatOne, setRepeatOne] = useState(false);
   const [musicVolume, setMusicVolume] = useState(0.55);
+  const [manualQueueIds, setManualQueueIds] = useState<string[]>([]);
+  const [contextTrackIds, setContextTrackIds] = useState<string[]>([]);
+  const [activeContextLabel, setActiveContextLabel] = useState('All Tracks');
+  const [queueDrawerOpen, setQueueDrawerOpen] = useState(false);
+  const [visualizerMode, setVisualizerMode] = useState<VisualizerMode>('spectrum');
+  const [isCorsAudio, setIsCorsAudio] = useState(true);
+  const audioLevelerRef = useRef<WebAudioLeveler | null>(null);
 
   const flushCloudSync = useCallback(async () => {
     const { user: curUser, preferences: curPrefs, progress: curProg } = latestStateRef.current;
@@ -202,7 +242,7 @@ export default function App() {
     return unsubscribe;
   }, []);
 
-  // Debounce important changes (preferences, favorites, game/movie launches)
+  // Debounce important changes (preferences, favorites, game/movie launches, folders, playlists)
   useEffect(() => {
     if (!user || !cloudHydratedRef.current || importantSyncTick === 0) return;
     const timer = setTimeout(() => {
@@ -355,30 +395,192 @@ export default function App() {
     setImportantSyncTick((t) => t + 1);
   }, []);
 
-  const handlePlayTrack = useCallback((track: MusicTrack) => {
-    setCurrentTrack((prev) => {
-      if (prev?.id === track.id) {
-        setIsMusicPlaying((playing) => !playing);
-        return prev;
+  const handlePlayTrack = useCallback(
+    (track: MusicTrack, nextContextTrackIds?: string[], nextContextLabel?: string) => {
+      if (nextContextTrackIds && nextContextTrackIds.length > 0) {
+        setContextTrackIds(nextContextTrackIds);
+        if (nextContextLabel) setActiveContextLabel(nextContextLabel);
+      }
+      setCurrentTrack((prev) => {
+        if (prev?.id === track.id) {
+          setIsMusicPlaying((playing) => !playing);
+          return prev;
+        }
+        setIsMusicPlaying(true);
+        return track;
+      });
+    },
+    []
+  );
+
+  const handlePlayPlaylist = useCallback(
+    (playlist: MusicPlaylist, shuffleStart = false) => {
+      const resolved = playlist.trackIds
+        .map((id) => allTracks.find((t) => t.id === id))
+        .filter((t): t is MusicTrack => Boolean(t));
+      if (resolved.length === 0) return;
+
+      const ids = resolved.map((t) => t.id);
+      setContextTrackIds(ids);
+      setActiveContextLabel(playlist.name);
+      if (shuffleStart) {
+        setShuffleMusic(true);
+        const startTrack = resolved[Math.floor(Math.random() * resolved.length)] ?? resolved[0];
+        setCurrentTrack(startTrack);
+      } else {
+        setCurrentTrack(resolved[0]);
       }
       setIsMusicPlaying(true);
-      return track;
-    });
-  }, []);
+    },
+    [allTracks]
+  );
 
   const handleStepTrack = useCallback(
     (direction: 1 | -1) => {
-      const next = pickNextTrack(allTracks, currentTrack?.id ?? null, direction, shuffleMusic);
-      if (next) {
-        setCurrentTrack(next);
+      const result = resolveNextPlaybackStep({
+        allTracks,
+        contextTrackIds,
+        manualQueueIds,
+        currentTrackId: currentTrack?.id ?? null,
+        direction,
+        shuffle: shuffleMusic,
+      });
+      if (result.nextManualQueueIds !== manualQueueIds) {
+        setManualQueueIds(result.nextManualQueueIds);
+      }
+      if (result.nextTrack) {
+        setCurrentTrack(result.nextTrack);
         setIsMusicPlaying(true);
       }
     },
-    [allTracks, currentTrack?.id, shuffleMusic]
+    [allTracks, contextTrackIds, manualQueueIds, currentTrack?.id, shuffleMusic]
+  );
+
+  const handlePlayNextInQueue = useCallback(
+    (track: MusicTrack) => {
+      if (!currentTrack) {
+        setCurrentTrack(track);
+        setIsMusicPlaying(true);
+        return;
+      }
+      setManualQueueIds((prev) => enqueueNext(prev, track.id));
+    },
+    [currentTrack]
+  );
+
+  const handleAddToQueue = useCallback(
+    (track: MusicTrack) => {
+      if (!currentTrack) {
+        setCurrentTrack(track);
+        setIsMusicPlaying(true);
+        return;
+      }
+      setManualQueueIds((prev) => enqueueLast(prev, track.id));
+    },
+    [currentTrack]
   );
 
   const handleAddCustomTrack = useCallback((track: MusicTrack) => {
     setCustomTracks((prev) => [track, ...prev]);
+  }, []);
+
+  // Playlist CRUD
+  const handleCreatePlaylist = useCallback(
+    (name: string, initialTrackIds: string[] = []): MusicPlaylist | null => {
+      const existing = latestStateRef.current.progress.playlists ?? [];
+      const { created } = createPlaylist(existing, name, initialTrackIds);
+      if (!created) return null;
+      setProgress((prev) => ({
+        ...prev,
+        playlists: [created, ...(prev.playlists ?? [])],
+      }));
+      setImportantSyncTick((t) => t + 1);
+      return created;
+    },
+    []
+  );
+
+  const handleRenamePlaylist = useCallback((playlistId: string, name: string) => {
+    setProgress((prev) => ({
+      ...prev,
+      playlists: renamePlaylist(prev.playlists ?? [], playlistId, name),
+    }));
+    setImportantSyncTick((t) => t + 1);
+  }, []);
+
+  const handleDeletePlaylist = useCallback((playlistId: string) => {
+    setProgress((prev) => ({
+      ...prev,
+      playlists: deletePlaylist(prev.playlists ?? [], playlistId),
+    }));
+    setImportantSyncTick((t) => t + 1);
+  }, []);
+
+  const handleToggleTrackInPlaylist = useCallback((playlistId: string, trackId: string) => {
+    setProgress((prev) => {
+      const current = prev.playlists ?? [];
+      const target = current.find((p) => p.id === playlistId);
+      if (!target) return prev;
+      const nextPlaylists = target.trackIds.includes(trackId)
+        ? removeTrackFromPlaylist(current, playlistId, trackId)
+        : addTrackToPlaylist(current, playlistId, trackId);
+      return { ...prev, playlists: nextPlaylists };
+    });
+    setImportantSyncTick((t) => t + 1);
+  }, []);
+
+  const handleMoveTrackInPlaylist = useCallback(
+    (playlistId: string, index: number, direction: -1 | 1) => {
+      setProgress((prev) => ({
+        ...prev,
+        playlists: moveTrackInPlaylist(prev.playlists ?? [], playlistId, index, direction),
+      }));
+      setImportantSyncTick((t) => t + 1);
+    },
+    []
+  );
+
+  // Game Folder CRUD
+  const handleCreateGameFolder = useCallback(
+    (name: string, colorHex?: string, initialGameIds: string[] = []): GameFolder | null => {
+      const existing = latestStateRef.current.progress.gameFolders ?? [];
+      const { created } = createGameFolder(existing, name, colorHex, initialGameIds);
+      if (!created) return null;
+      setProgress((prev) => ({
+        ...prev,
+        gameFolders: [...(prev.gameFolders ?? []), created],
+      }));
+      setImportantSyncTick((t) => t + 1);
+      return created;
+    },
+    []
+  );
+
+  const handleRenameGameFolder = useCallback(
+    (folderId: string, name: string, colorHex?: string) => {
+      setProgress((prev) => ({
+        ...prev,
+        gameFolders: renameGameFolder(prev.gameFolders ?? [], folderId, name, colorHex),
+      }));
+      setImportantSyncTick((t) => t + 1);
+    },
+    []
+  );
+
+  const handleDeleteGameFolder = useCallback((folderId: string) => {
+    setProgress((prev) => ({
+      ...prev,
+      gameFolders: deleteGameFolder(prev.gameFolders ?? [], folderId),
+    }));
+    setImportantSyncTick((t) => t + 1);
+  }, []);
+
+  const handleToggleGameInFolder = useCallback((folderId: string, gameId: string) => {
+    setProgress((prev) => ({
+      ...prev,
+      gameFolders: toggleGameInFolder(prev.gameFolders ?? [], folderId, gameId),
+    }));
+    setImportantSyncTick((t) => t + 1);
   }, []);
 
   const handleSignIn = useCallback(() => {
@@ -447,7 +649,7 @@ export default function App() {
         onToggleDock={() => setDockOpen((o) => !o)}
         onNavigate={navigateToView}
         onQuickPlayGame={handlePlayGame}
-        onQuickPlayTrack={handlePlayTrack}
+        onQuickPlayTrack={(track) => handlePlayTrack(track)}
         onSignIn={handleSignIn}
         onSignOut={handleSignOut}
         onLaunchVeloOs={() => {
@@ -456,6 +658,7 @@ export default function App() {
         }}
         onTriggerPanic={() => {
           setIsMusicPlaying(false);
+          setQueueDrawerOpen(false);
           setIsPanicked(true);
         }}
       />
@@ -469,11 +672,14 @@ export default function App() {
               totalGamePlaytime={progress.playtimeByGame[activeGame.id] ?? 0}
               externalPaused={isPanicked}
               autoSwitchMirrors={preferences.autoSwitchMirrors}
+              folders={progress.gameFolders ?? []}
               onExit={() => {
                 setActiveGame(null);
                 if (playtimeDirty) void flushCloudSync();
               }}
               onToggleFavorite={handleToggleFavorite}
+              onToggleFolder={handleToggleGameInFolder}
+              onCreateFolder={handleCreateGameFolder}
               onTickSecond={handleTickSecond}
             />
           </div>
@@ -488,7 +694,9 @@ export default function App() {
               cardDensity={preferences.cardDensity}
               onPlay={handlePlayGame}
               onToggleFavorite={handleToggleFavorite}
-              onPlayTrack={handlePlayTrack}
+              onToggleFolder={handleToggleGameInFolder}
+              onCreateFolder={handleCreateGameFolder}
+              onPlayTrack={(track) => handlePlayTrack(track)}
               onBrowseCatalog={handleBrowseCatalog}
               onBrowseMusic={() => navigateToView('music')}
               onLaunchVeloOs={() => setVeloOsOpen(true)}
@@ -503,18 +711,39 @@ export default function App() {
               cardDensity={preferences.cardDensity}
               onPlay={handlePlayGame}
               onToggleFavorite={handleToggleFavorite}
+              onToggleFolder={handleToggleGameInFolder}
+              onCreateFolder={handleCreateGameFolder}
             />
           </div>
         ) : activeView === 'music' ? (
           <div key="view-music" className="vh-view-enter">
             <MusicView
               tracks={allTracks}
-              currentTrackId={currentTrack?.id ?? null}
+              playlists={progress.playlists ?? []}
+              currentTrack={currentTrack}
               isPlaying={isMusicPlaying}
+              isCorsAudio={isCorsAudio}
               favoriteTrackIds={progress.favoriteTracks ?? []}
+              manualQueueCount={manualQueueIds.length}
+              visualizerMode={visualizerMode}
+              reduceMotion={preferences.reduceMotion}
+              levelerRef={audioLevelerRef}
+              onChangeVisualizerMode={setVisualizerMode}
               onPlayTrack={handlePlayTrack}
+              onTogglePlay={() => setIsMusicPlaying((p) => !p)}
+              onPrevTrack={() => handleStepTrack(-1)}
+              onNextTrack={() => handleStepTrack(1)}
+              onPlayPlaylist={handlePlayPlaylist}
+              onPlayNextInQueue={handlePlayNextInQueue}
+              onAddToQueue={handleAddToQueue}
+              onToggleQueueDrawer={() => setQueueDrawerOpen((o) => !o)}
               onToggleFavoriteTrack={handleToggleFavoriteTrack}
               onAddCustomTrack={handleAddCustomTrack}
+              onCreatePlaylist={handleCreatePlaylist}
+              onRenamePlaylist={handleRenamePlaylist}
+              onDeletePlaylist={handleDeletePlaylist}
+              onToggleTrackInPlaylist={handleToggleTrackInPlaylist}
+              onMoveTrackInPlaylist={handleMoveTrackInPlaylist}
             />
           </div>
         ) : activeView === 'library' ? (
@@ -527,7 +756,12 @@ export default function App() {
               cardDensity={preferences.cardDensity}
               onPlay={handlePlayGame}
               onToggleFavorite={handleToggleFavorite}
-              onPlayTrack={handlePlayTrack}
+              onPlayTrack={(track) => handlePlayTrack(track)}
+              onPlayPlaylist={handlePlayPlaylist}
+              onCreateGameFolder={handleCreateGameFolder}
+              onRenameGameFolder={handleRenameGameFolder}
+              onDeleteGameFolder={handleDeleteGameFolder}
+              onToggleGameInFolder={handleToggleGameInFolder}
               onBrowseCatalog={() => handleBrowseCatalog('All')}
               onBrowseMusic={() => navigateToView('music')}
             />
@@ -548,6 +782,7 @@ export default function App() {
               onUpdatePreferences={handleUpdatePreferences}
               onTriggerPanic={() => {
                 setIsMusicPlaying(false);
+                setQueueDrawerOpen(false);
                 setIsPanicked(true);
               }}
               onImportProgress={(imported) => {
@@ -567,6 +802,24 @@ export default function App() {
         VeloHub · {GAME_CATALOG.length.toLocaleString()} Games · {MUSIC_CATALOG.length.toLocaleString()} Music Tracks
       </footer>
 
+      <MusicQueueDrawer
+        isOpen={queueDrawerOpen && !isPanicked}
+        allTracks={allTracks}
+        currentTrack={currentTrack}
+        isPlaying={isMusicPlaying}
+        manualQueueIds={manualQueueIds}
+        contextTrackIds={contextTrackIds}
+        activeContextLabel={activeContextLabel}
+        onClose={() => setQueueDrawerOpen(false)}
+        onPlayTrack={(track) => handlePlayTrack(track)}
+        onMoveQueueItem={(index, dir) => setManualQueueIds((q) => moveQueueItem(q, index, dir))}
+        onRemoveQueueItem={(index) => setManualQueueIds((q) => removeQueueItem(q, index))}
+        onClearQueue={() => setManualQueueIds([])}
+        onSaveQueueAsPlaylist={(name, trackIds) => {
+          handleCreatePlaylist(name, trackIds);
+        }}
+      />
+
       <MusicPlayerBar
         track={currentTrack}
         isPlaying={isMusicPlaying}
@@ -576,6 +829,12 @@ export default function App() {
         volume={musicVolume}
         autoLevelAudio={preferences.autoLevelAudio}
         pausedByPanic={isPanicked}
+        queueCount={manualQueueIds.length}
+        queueOpen={queueDrawerOpen}
+        visualizerMode={visualizerMode}
+        reduceMotion={preferences.reduceMotion}
+        levelerRef={audioLevelerRef}
+        onCorsModeChange={setIsCorsAudio}
         onTogglePlay={() => setIsMusicPlaying((p) => !p)}
         onPrev={() => handleStepTrack(-1)}
         onNext={() => handleStepTrack(1)}
@@ -583,9 +842,11 @@ export default function App() {
         onToggleRepeat={() => setRepeatOne((r) => !r)}
         onToggleFavorite={handleToggleFavoriteTrack}
         onVolumeChange={setMusicVolume}
+        onToggleQueue={() => setQueueDrawerOpen((o) => !o)}
         onOpenMusicHub={() => navigateToView('music')}
         onClosePlayer={() => {
           setIsMusicPlaying(false);
+          setQueueDrawerOpen(false);
           setCurrentTrack(null);
         }}
       />

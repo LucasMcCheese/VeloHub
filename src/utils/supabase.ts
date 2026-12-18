@@ -1,6 +1,7 @@
 import { createClient, type User } from '@supabase/supabase-js';
 import { HubPreferences, PlayerProgress } from '../types';
 import { DEFAULT_PREFERENCES, DEFAULT_PROGRESS } from './storage';
+import { sanitizeGameFolders, sanitizePlaylists } from './collections';
 
 const SUPABASE_URL =
   import.meta.env.VITE_SUPABASE_URL ?? 'https://pzjpbdvzwtridfqvpnyd.supabase.co';
@@ -97,6 +98,8 @@ export function sanitizeProgressForCloud(progress: PlayerProgress): PlayerProgre
     favoriteTracks: clampStringList(progress.favoriteTracks ?? [], 250),
     favoriteMovies: clampStringList(progress.favoriteMovies ?? [], 250),
     recentMovieIds: clampStringList(progress.recentMovieIds ?? [], 60),
+    playlists: sanitizePlaylists(progress.playlists ?? []),
+    gameFolders: sanitizeGameFolders(progress.gameFolders ?? []),
   };
 }
 
@@ -145,6 +148,8 @@ export async function loadCloudUserState(user: User): Promise<CloudUserState> {
     favoriteMovies: clampStringList(storedProgress.favoriteMovies ?? legacyFavorites.movies, 250),
     favoriteTracks: clampStringList(storedProgress.favoriteTracks ?? legacyFavorites.tracks, 250),
     recentMovieIds: clampStringList(storedProgress.recentMovieIds, 60),
+    playlists: sanitizePlaylists(storedProgress.playlists),
+    gameFolders: sanitizeGameFolders(storedProgress.gameFolders),
   };
   const preferences = { ...DEFAULT_PREFERENCES, ...storedPreferences } as HubPreferences;
 
@@ -177,6 +182,8 @@ export async function saveCloudUserState(
             favoriteTracks: cleanProg.favoriteTracks ?? [],
             favoriteMovies: cleanProg.favoriteMovies ?? [],
             recentMovieIds: cleanProg.recentMovieIds ?? [],
+            playlists: cleanProg.playlists ?? [],
+            gameFolders: cleanProg.gameFolders ?? [],
           },
         },
       },
